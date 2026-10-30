@@ -1,0 +1,74 @@
+package database
+
+import (
+	"database/sql"
+	"log"
+)
+
+func CreateTables(db *sql.DB) error {
+	schema := `
+	-- Table: dm_patient (ข้อมูลผู้ป่วย DM)
+	CREATE TABLE IF NOT EXISTS dm_patient (
+		id             BIGSERIAL    PRIMARY KEY,
+		cid            VARCHAR(13)  UNIQUE,
+		hn             VARCHAR(20),
+		first_name     VARCHAR(100) NOT NULL,
+		last_name      VARCHAR(100) NOT NULL,
+		gender         VARCHAR(10)  NOT NULL,     -- 'ชาย' | 'หญิง' | 'อื่นๆ'
+		birth_date     DATE,
+		phone          VARCHAR(20),
+		is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
+		otp_code       VARCHAR(10),
+		otp_expires_at TIMESTAMPTZ,
+		created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+		updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+	);
+
+	-- Table: dm_patient_token (JWT token ผู้ป่วย)
+	CREATE TABLE IF NOT EXISTS dm_patient_token (
+		id         BIGSERIAL   PRIMARY KEY,
+		patient_id BIGINT      NOT NULL UNIQUE REFERENCES dm_patient(id) ON DELETE CASCADE,
+		token      TEXT        NOT NULL,
+		expires_at TIMESTAMPTZ NOT NULL,
+		login_last TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+
+	-- Table: dm_record (บันทึกน้ำตาล + ความดัน)
+	CREATE TABLE IF NOT EXISTS dm_record (
+		id            BIGSERIAL   PRIMARY KEY,
+		patient_id    BIGINT      NOT NULL REFERENCES dm_patient(id) ON DELETE CASCADE,
+		recorded_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+		-- น้ำตาลปลายนิ้ว
+		blood_sugar   NUMERIC(6,1),              -- mg/dL
+		meal_timing   VARCHAR(15),               -- 'before_meal' | 'after_meal'
+
+		-- ความดันโลหิต
+		systolic      SMALLINT,                  -- mmHg ตัวบน (Sys)
+		diastolic     SMALLINT,                  -- mmHg ตัวล่าง (Dia)
+		pulse         SMALLINT,                  -- bpm ชีพจร (ไม่บังคับ)
+
+		-- ผู้บันทึก
+		recorder_type VARCHAR(10) NOT NULL DEFAULT 'self',  -- 'self' | 'staff'
+		staff_id      BIGINT,                    -- อ้างอิง staff ถ้า recorder_type='staff'
+
+		note          TEXT,
+		created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+
+	-- Index
+	CREATE INDEX IF NOT EXISTS idx_dm_patient_cid         ON dm_patient(cid);
+	CREATE INDEX IF NOT EXISTS idx_dm_patient_hn          ON dm_patient(hn);
+	CREATE INDEX IF NOT EXISTS idx_dm_patient_token_pid   ON dm_patient_token(patient_id);
+	CREATE INDEX IF NOT EXISTS idx_dm_record_patient_id   ON dm_record(patient_id);
+	CREATE INDEX IF NOT EXISTS idx_dm_record_recorded_at  ON dm_record(recorded_at);
+	`
+
+	_, err := db.Exec(schema)
+	if err != nil {
+		log.Printf("Error creating DM tables: %v", err)
+		return err
+	}
+
+	return nil
+}

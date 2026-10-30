@@ -1,0 +1,32 @@
+package main
+
+import (
+	"log"
+
+	cors "dm_backend/src/controllers/cors"
+	conn "dm_backend/src/database/connection"
+	loadenv "dm_backend/src/loadenv"
+	routes "dm_backend/src/routes"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	port := loadenv.LoadPort()
+	if port == "" {
+		log.Fatal("PORT is not set")
+	}
+
+	conn.ConnectDB()
+
+	app := fiber.New()
+	cors.CorsConfig(app)
+
+	routes.SetupDMRoutes(app, conn.DB)
+
+	log.Printf("DM Server started on port: %s", port)
+
+	if err := app.Listen(":" + port); err != nil {
+		log.Fatal(err)
+	}
+}
