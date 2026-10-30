@@ -33,6 +33,32 @@ func CreateTables(db *sql.DB) error {
 		login_last TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);
 
+	-- Table: dm_staff (เจ้าหน้าที่ชุมชน + เจ้าหน้าที่โรงพยาบาล)
+	CREATE TABLE IF NOT EXISTS dm_staff (
+		id             BIGSERIAL    PRIMARY KEY,
+		cid            VARCHAR(13)  UNIQUE,
+		first_name     VARCHAR(100) NOT NULL,
+		last_name      VARCHAR(100) NOT NULL,
+		role           VARCHAR(20)  NOT NULL,     -- 'community' | 'hospital'
+		facility_code  VARCHAR(20),              -- รหัสสถานพยาบาล
+		facility_name  VARCHAR(255),             -- ชื่อสถานพยาบาล
+		email          VARCHAR(255),
+		is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
+		otp_code       VARCHAR(10),
+		otp_expires_at TIMESTAMPTZ,
+		created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+		updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+	);
+
+	-- Table: dm_staff_token (JWT token เจ้าหน้าที่)
+	CREATE TABLE IF NOT EXISTS dm_staff_token (
+		id         BIGSERIAL   PRIMARY KEY,
+		staff_id   BIGINT      NOT NULL UNIQUE REFERENCES dm_staff(id) ON DELETE CASCADE,
+		token      TEXT        NOT NULL,
+		expires_at TIMESTAMPTZ NOT NULL,
+		login_last TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+
 	-- Table: dm_record (บันทึกน้ำตาล + ความดัน)
 	CREATE TABLE IF NOT EXISTS dm_record (
 		id            BIGSERIAL   PRIMARY KEY,
@@ -49,8 +75,8 @@ func CreateTables(db *sql.DB) error {
 		pulse         SMALLINT,                  -- bpm ชีพจร (ไม่บังคับ)
 
 		-- ผู้บันทึก
-		recorder_type VARCHAR(10) NOT NULL DEFAULT 'self',  -- 'self' | 'staff'
-		staff_id      BIGINT,                    -- อ้างอิง staff ถ้า recorder_type='staff'
+		recorder_type VARCHAR(20) NOT NULL DEFAULT 'self', -- 'self' | 'community' | 'hospital'
+		staff_id      BIGINT      REFERENCES dm_staff(id), -- NULL ถ้า recorder_type='self'
 
 		note          TEXT,
 		created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -60,8 +86,12 @@ func CreateTables(db *sql.DB) error {
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_cid         ON dm_patient(cid);
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_hn          ON dm_patient(hn);
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_token_pid   ON dm_patient_token(patient_id);
+	CREATE INDEX IF NOT EXISTS idx_dm_staff_cid           ON dm_staff(cid);
+	CREATE INDEX IF NOT EXISTS idx_dm_staff_role          ON dm_staff(role);
+	CREATE INDEX IF NOT EXISTS idx_dm_staff_token_sid     ON dm_staff_token(staff_id);
 	CREATE INDEX IF NOT EXISTS idx_dm_record_patient_id   ON dm_record(patient_id);
 	CREATE INDEX IF NOT EXISTS idx_dm_record_recorded_at  ON dm_record(recorded_at);
+	CREATE INDEX IF NOT EXISTS idx_dm_record_staff_id     ON dm_record(staff_id);
 	`
 
 	_, err := db.Exec(schema)
