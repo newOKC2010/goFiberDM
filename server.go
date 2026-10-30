@@ -22,7 +22,7 @@ func main() {
 	app := fiber.New()
 	cors.CorsConfig(app)
 
-	routes.SetupDMRoutes(app, conn.DB)
+	routes.SetupAuthDMRoutes(app, conn.DB)
 
 	log.Printf("DM Server started on port: %s", port)
 

@@ -10,7 +10,7 @@ import (
 	mw "dm_backend/src/middleware"
 )
 
-func SetupDMRoutes(app fiber.Router, db *sql.DB) {
+func SetupAuthDMRoutes(app fiber.Router, db *sql.DB) {
 	// Auth - ผู้ป่วย
 	patient := app.Group("/auth/patient")
 	patient.Post("/request-otp", patientAuth.RequestOTP)
