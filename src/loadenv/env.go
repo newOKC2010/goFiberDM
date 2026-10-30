@@ -35,6 +35,22 @@ func LoadOTPExpiresIn() string {
 	return os.Getenv("OTP_EXPIRES_IN")
 }
 
+func LoadEmail() EmailConfig {
+	return EmailConfig{
+		Email:    os.Getenv("EMAIL"),
+		Password: os.Getenv("EMAIL_PASSWORD"),
+	}
+}
+
+func LoadMOPHAlert() MOPHAlertConfig {
+	return MOPHAlertConfig{
+		URL:       os.Getenv("MOPH_ALERT_URL"),
+		Method:    os.Getenv("MOPH_ALERT_METHOD"),
+		ClientID:  os.Getenv("MOPH_ALERT_CLIENT_ID"),
+		SecretKey: os.Getenv("MOPH_ALERT_SECRET_KEY"),
+	}
+}
+
 func LoadCORS() CORS {
 	credentials, _ := strconv.ParseBool(os.Getenv("CORS_CREDENTIALS"))
 	return CORS{
