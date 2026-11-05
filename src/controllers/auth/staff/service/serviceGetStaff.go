@@ -5,12 +5,12 @@ import (
 	utils "dm_backend/src/controllers/auth/staff/utils"
 )
 
-func GetStaffByCID(cid string) (*utils.Staff, error) {
+func GetStaffByEmail(email string) (*utils.Staff, error) {
 	var s utils.Staff
 	err := conn.DB.QueryRow(
-		`SELECT id, cid, first_name, last_name, role, is_active, otp_code, otp_expires_at
-		 FROM dm_staff WHERE cid = $1`, cid,
-	).Scan(&s.ID, &s.CID, &s.FirstName, &s.LastName, &s.Role, &s.IsActive, &s.OtpCode, &s.OtpExpiresAt)
+		`SELECT id, cid, email, first_name, last_name, role, is_active, otp_code, otp_expires_at
+		 FROM dm_staff WHERE LOWER(email) = LOWER($1)`, email,
+	).Scan(&s.ID, &s.CID, &s.Email, &s.FirstName, &s.LastName, &s.Role, &s.IsActive, &s.OtpCode, &s.OtpExpiresAt)
 	if err != nil {
 		return nil, err
 	}

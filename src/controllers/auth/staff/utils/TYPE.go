@@ -3,14 +3,15 @@ package staffAuthUtils
 import "time"
 
 type Staff struct {
-	ID            int64
-	CID           string
-	FirstName     string
-	LastName      string
-	Role          string // 'community' | 'hospital'
-	IsActive      bool
-	OtpCode       *string
-	OtpExpiresAt  *time.Time
+	ID           int64
+	CID          *string
+	Email        string
+	FirstName    string
+	LastName     string
+	Role         string // 'community' | 'hospital'
+	IsActive     bool
+	OtpCode      *string
+	OtpExpiresAt *time.Time
 }
 
 type Response struct {

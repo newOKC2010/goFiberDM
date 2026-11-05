@@ -16,7 +16,7 @@ func CreateTables(db *sql.DB) error {
 		last_name      VARCHAR(100) NOT NULL,
 		gender         VARCHAR(10)  NOT NULL,     -- 'ชาย' | 'หญิง' | 'อื่นๆ'
 		birth_date     DATE,
-		phone          VARCHAR(20),
+		email          VARCHAR(255) UNIQUE NOT NULL, -- ใช้ login
 		is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
 		otp_code       VARCHAR(10),
 		otp_expires_at TIMESTAMPTZ,
@@ -42,7 +42,7 @@ func CreateTables(db *sql.DB) error {
 		role           VARCHAR(20)  NOT NULL,     -- 'community' | 'hospital'
 		facility_code  VARCHAR(20),              -- รหัสสถานพยาบาล
 		facility_name  VARCHAR(255),             -- ชื่อสถานพยาบาล
-		email          VARCHAR(255),
+		email          VARCHAR(255) UNIQUE NOT NULL, -- ใช้ login
 		is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
 		otp_code       VARCHAR(10),
 		otp_expires_at TIMESTAMPTZ,
@@ -84,6 +84,7 @@ func CreateTables(db *sql.DB) error {
 
 	-- Index
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_cid         ON dm_patient(cid);
+	CREATE INDEX IF NOT EXISTS idx_dm_patient_email        ON dm_patient(email);
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_hn          ON dm_patient(hn);
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_token_pid   ON dm_patient_token(patient_id);
 	CREATE INDEX IF NOT EXISTS idx_dm_staff_cid           ON dm_staff(cid);

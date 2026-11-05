@@ -3,13 +3,14 @@ package patientAuthUtils
 import "time"
 
 type Patient struct {
-	ID            int64
-	CID           string
-	FirstName     string
-	LastName      string
-	IsActive      bool
-	OtpCode       *string
-	OtpExpiresAt  *time.Time
+	ID           int64
+	CID          *string
+	Email        string
+	FirstName    string
+	LastName     string
+	IsActive     bool
+	OtpCode      *string
+	OtpExpiresAt *time.Time
 }
 
 type Response struct {

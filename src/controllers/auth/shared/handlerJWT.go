@@ -9,19 +9,19 @@ import (
 )
 
 type DMClaims struct {
-	ID   int64  `json:"id"`
-	CID  string `json:"cid"`
-	Role string `json:"role"` // 'patient' | 'community' | 'hospital'
+	ID    int64  `json:"id"`
+	Email string `json:"email"`
+	Role  string `json:"role"` // 'patient' | 'community' | 'hospital'
 	jwt.RegisteredClaims
 }
 
-func GenerateJWT(id int64, cid, role string) (string, error) {
+func GenerateJWT(id int64, email, role string) (string, error) {
 	cfg := loadEnv.LoadJWT()
 	sec := GetExpiresInSeconds(cfg.ExpireIn, 3600)
 	claims := DMClaims{
-		ID:   id,
-		CID:  cid,
-		Role: role,
+		ID:    id,
+		Email: email,
+		Role:  role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Second * time.Duration(sec))),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

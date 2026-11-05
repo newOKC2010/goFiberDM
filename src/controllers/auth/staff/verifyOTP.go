@@ -13,14 +13,14 @@ import (
 
 func VerifyOTP(c *fiber.Ctx) error {
 	var body struct {
-		CID string `json:"cid"`
-		OTP string `json:"otp"`
+		Email string `json:"email"`
+		OTP   string `json:"otp"`
 	}
-	if err := c.BodyParser(&body); err != nil || body.CID == "" || body.OTP == "" {
-		return c.Status(400).JSON(utils.Response{Success: false, Message: "กรุณาระบุ cid และ otp"})
+	if err := c.BodyParser(&body); err != nil || body.Email == "" || body.OTP == "" {
+		return c.Status(400).JSON(utils.Response{Success: false, Message: "กรุณาระบุ email และ otp"})
 	}
 
-	staff, err := service.GetStaffByCID(body.CID)
+	staff, err := service.GetStaffByEmail(body.Email)
 	if err != nil {
 		return c.Status(404).JSON(utils.Response{Success: false, Message: "ไม่พบเจ้าหน้าที่"})
 	}
@@ -32,7 +32,7 @@ func VerifyOTP(c *fiber.Ctx) error {
 		return c.Status(401).JSON(utils.Response{Success: false, Message: "รหัส OTP ไม่ถูกต้องหรือหมดอายุ"})
 	}
 
-	token, err := authShared.GenerateJWT(staff.ID, staff.CID, staff.Role)
+	token, err := authShared.GenerateJWT(staff.ID, staff.Email, staff.Role)
 	if err != nil {
 		log.Printf("❌ GenerateJWT: %v", err)
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
