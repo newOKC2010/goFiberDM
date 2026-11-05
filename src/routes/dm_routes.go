@@ -7,6 +7,7 @@ import (
 
 	patientAuth "dm_backend/src/controllers/auth/patient"
 	staffAuth "dm_backend/src/controllers/auth/staff"
+	statusCtrl "dm_backend/src/controllers/status"
 	mw "dm_backend/src/middleware"
 )
 
@@ -21,10 +22,10 @@ func SetupAuthDMRoutes(app fiber.Router, db *sql.DB) {
 	staff.Post("/request-otp", staffAuth.RequestOTP)
 	staff.Post("/verify-otp", staffAuth.VerifyOTP)
 
-	// Protected routes (ตัวอย่าง)
-	_ = mw.AuthGuard // import ไว้ใช้ใน route ถัดไป
+	// Status — ตรวจสอบ token (ทุก role เข้าได้)
+	app.Get("/status", mw.AuthGuard("patient", "community", "hospital"), statusCtrl.CheckStatus)
 
-	// TODO: เพิ่ม routes ที่ใช้ middleware
-	// app.Post("/record", mw.AuthGuard("patient","community"), ...)
-	// app.Get("/dashboard", mw.AuthGuard("hospital"), ...)
+	// TODO: เพิ่ม routes ถัดไป
+	// app.Post("/record",    mw.AuthGuard("patient","community"), ...)
+	// app.Get("/dashboard",  mw.AuthGuard("hospital"), ...)
 }

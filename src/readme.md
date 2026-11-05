@@ -80,12 +80,32 @@ Base URL: `http://localhost:8081`
 
 ---
 
-## Protected Routes (TODO)
+## Protected Routes
 
 ทุก route ต้องส่ง header:
 ```
 Authorization: Bearer <token>
 ```
+
+### GET `/status`
+ตรวจสอบสถานะ token และดูข้อมูลตัวเอง (ทุก role เข้าได้)
+
+**Response**
+```json
+{
+  "success": true,
+  "user": {
+    "id": 1,
+    "email": "user@example.com",
+    "role": "patient"
+  }
+}
+```
+**Error cases:** `401` token ไม่ถูกต้อง/หมดอายุ · `403` บัญชีถูกระงับ
+
+---
+
+### Routes (TODO)
 
 | Method | Path | Role ที่เข้าได้ | คำอธิบาย |
 |--------|------|----------------|----------|
@@ -128,3 +148,4 @@ Authorization: Bearer <token>
 | 2026-11-05 | เปลี่ยน login จาก CID → email สำหรับทั้ง patient และ staff |
 | 2026-11-05 | เพิ่มการส่ง OTP ทั้ง email + LINE MOPH (ถ้ามี CID) |
 | 2026-11-05 | JWT claims เปลี่ยนจาก `cid` → `email` |
+| 2026-11-05 | เพิ่ม `GET /status` ตรวจสอบ token (ทุก role) |
