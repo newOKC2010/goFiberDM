@@ -51,12 +51,10 @@ func Register(c *fiber.Ctx) error {
 	}
 
 	// ตรวจซ้ำ CID
-	if req.CID != "" {
-		if exists, err := service.CIDExists(req.CID); err != nil {
-			return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
-		} else if exists {
-			return c.Status(409).JSON(utils.Response{Success: false, Message: "เลขบัตรประชาชนนี้ถูกใช้งานแล้ว"})
-		}
+	if exists, err := service.CIDExists(req.CID); err != nil {
+		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+	} else if exists {
+		return c.Status(409).JSON(utils.Response{Success: false, Message: "เลขบัตรประชาชนนี้ถูกใช้งานแล้ว"})
 	}
 
 	if err := service.CreatePatient(req); err != nil {

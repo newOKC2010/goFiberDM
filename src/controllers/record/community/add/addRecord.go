@@ -1,0 +1,64 @@
+package communityAdd
+
+import (
+	"github.com/gofiber/fiber/v2"
+
+	authShared "dm_backend/src/controllers/auth/shared"
+	handler "dm_backend/src/controllers/record/community/add/handler"
+	service "dm_backend/src/controllers/record/community/add/service"
+	utils "dm_backend/src/controllers/record/community/add/utils"
+)
+
+// POST /record/community
+// - ไม่ส่ง cid = บันทึกของตัวเอง
+// - ส่ง cid = บันทึกให้คนอื่น (ตรวจว่าไม่ใช่ staff และไม่ใช่ patient)
+func AddRecord(c *fiber.Ctx) error {
+	claims := c.Locals("claims").(*authShared.DMClaims)
+
+	var req utils.AddRecordRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(utils.Response{Success: false, Message: "ข้อมูลไม่ถูกต้อง"})
+	}
+	if msg := handler.ValidateAddRecord(&req); msg != "" {
+		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
+	}
+
+	var patientCID string
+	recorderType := "self"
+
+	if req.CID == "" {
+		// บันทึกของตัวเอง
+		cid, err := service.GetStaffCID(claims.ID)
+		if err != nil {
+			return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+		}
+		patientCID = cid
+	} else {
+		// บันทึกให้คนอื่น — ตรวจ CID
+		isStaff, err := service.CIDExistsInStaff(req.CID)
+		if err != nil {
+			return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+		}
+		if isStaff {
+			return c.Status(400).JSON(utils.Response{Success: false, Message: "ไม่สามารถลงข้อมูลให้คนนี้ได้ เนื่องจากเป็นเจ้าหน้าที่"})
+		}
+
+		isPatient, err := service.CIDExistsInPatient(req.CID)
+		if err != nil {
+			return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+		}
+		if isPatient {
+			return c.Status(400).JSON(utils.Response{Success: false, Message: "ไม่สามารถลงข้อมูลให้คนนี้ได้ เนื่องจากเจ้าตัวสามารถลงเองได้"})
+		}
+
+		patientCID = req.CID
+		recorderType = claims.Role // 'community' | 'hospital' | 'admin'
+	}
+
+	id, err := service.AddRecord(claims.ID, patientCID, recorderType, req)
+	if err != nil {
+		return c.Status(500).JSON(utils.Response{Success: false, Message: "บันทึกไม่สำเร็จ"})
+	}
+
+	return c.Status(201).JSON(utils.Response{Success: true, Message: "บันทึกสำเร็จ", ID: id})
+}

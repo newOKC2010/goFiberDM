@@ -24,6 +24,8 @@ func main() {
 
 	routes.SetupAuthDMRoutes(app, conn.DB)
 	routes.SetupPatientRoutes(app)
+	routes.SetupCommunityRoutes(app)
+	routes.SetupAdminRecordRoutes(app)
 
 	log.Printf("DM Server started on port: %s", port)
 

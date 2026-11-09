@@ -26,7 +26,10 @@ func ValidateGender(gender string) string {
 }
 
 func ValidateCID(cid string) string {
-	if cid != "" && len(cid) != 13 {
+	if cid == "" {
+		return "กรุณาระบุเลขบัตรประชาชน"
+	}
+	if len(cid) != 13 {
 		return "เลขบัตรประชาชนต้องมี 13 หลัก"
 	}
 	return ""

@@ -214,6 +214,58 @@ Authorization: Bearer <token>
 
 ---
 
+## Record — Community
+
+### POST `/record/community`
+บันทึกข้อมูลน้ำตาล/ความดันให้ผู้ป่วย — `community` เท่านั้น
+
+**Header:** `Authorization: Bearer <community_token>`
+
+**Request**
+```json
+{
+  "patient_id":  2,
+  "blood_sugar": 120.5,
+  "meal_timing": "after_meal",
+  "systolic":    130,
+  "diastolic":   85,
+  "pulse":       72,
+  "note":        "",
+  "recorded_at": "2026-11-09T18:00:00"
+}
+```
+> `patient_id` — required · ต้องมี blood_sugar หรือ systolic+diastolic อย่างน้อยหนึ่งอย่าง
+
+**Response:** `{ "success": true, "message": "บันทึกสำเร็จ", "id": 1 }`
+**Error cases:** `400` · `404` ไม่พบผู้ป่วย · `500`
+
+---
+
+### GET `/record/community`
+ดูรายการที่ตัวเองบันทึก — `community` เท่านั้น
+
+**Query Params:** `page` (default 1), `limit` (default 10)
+
+**Response**
+```json
+{
+  "success": true, "message": "ดึงข้อมูลสำเร็จ",
+  "data": [{ "id": 1, "patient_id": 2, "patient_name": "สมชาย ใจดี", "recorded_at": "...", "..." : "..." }],
+  "total": 5
+}
+```
+
+---
+
+### PATCH `/record/community/:id`
+แก้ไขข้อมูลที่ตัวเองบันทึก — `community` เท่านั้น
+
+**Request:** ส่งเฉพาะ field ที่แก้ไข (เหมือน PATCH patient)
+**Response:** `{ "success": true, "message": "แก้ไขสำเร็จ" }`
+**Error cases:** `400` · `403` ไม่มีสิทธิ์ · `404` · `500`
+
+---
+
 ## Admin (role=`admin` เท่านั้น)
 
 ### GET `/admin/staff/pending`
@@ -301,4 +353,8 @@ Authorization: Bearer <token>
 | 2026-11-09 | เพิ่ม role `admin` แยกจาก `hospital` — admin เท่านั้นที่รับ alert และอนุมัติ staff |
 | 2026-11-09 | เพิ่ม `GET /record/patient` — ดูประวัติน้ำตาล/ความดันตัวเอง (patient) แบบ pagination |
 | 2026-11-09 | เพิ่ม `POST /record/patient` — บันทึกข้อมูลน้ำตาล/ความดันตัวเอง (patient) |
+| 2026-11-09 | เพิ่ม `GET/POST/PATCH /record/community` — community บันทึก/ดู/แก้ไขข้อมูลผู้ป่วย |
+| 2026-11-09 | `dm_patient.cid` เปลี่ยนเป็น NOT NULL (บังคับกรอก CID ตอน register) |
+| 2026-11-09 | `dm_record` เปลี่ยน `patient_id FK` → `patient_cid VARCHAR(13)` |
+| 2026-11-09 | community/hospital/admin บันทึกของตัวเอง (ไม่ส่ง cid) หรือให้คนอื่น (ส่ง cid) พร้อม CID validation |
 | 2026-11-09 | เพิ่ม `PATCH /record/patient/:id` — แก้ไขข้อมูล (patient, เฉพาะของตัวเอง) |

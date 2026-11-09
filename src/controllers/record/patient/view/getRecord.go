@@ -18,8 +18,15 @@ func GetRecord(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"success": false, "message": "query params ไม่ถูกต้อง"})
 	}
 	handler.SetDefaultPagination(&q)
+	if msg := handler.ValidateQuery(&q); msg != "" {
+		return c.Status(400).JSON(fiber.Map{"success": false, "message": msg})
+	}
 
-	list, total, err := service.GetRecordByPatientID(claims.ID, q.Page, q.Limit)
+	cid, err := service.GetPatientCID(claims.ID)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"success": false, "message": "ระบบขัดข้อง"})
+	}
+	list, total, err := service.GetRecordByPatientCID(cid, q)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"success": false, "message": "ระบบขัดข้อง"})
 	}

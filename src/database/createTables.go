@@ -10,7 +10,7 @@ func CreateTables(db *sql.DB) error {
 	-- Table: dm_patient (ข้อมูลผู้ป่วย DM)
 	CREATE TABLE IF NOT EXISTS dm_patient (
 		id             BIGSERIAL    PRIMARY KEY,
-		cid            VARCHAR(13)  UNIQUE,
+		cid            VARCHAR(13)  UNIQUE NOT NULL,
 		first_name     VARCHAR(100) NOT NULL,
 		last_name      VARCHAR(100) NOT NULL,
 		gender         VARCHAR(10)  NOT NULL,        -- 'ชาย' | 'หญิง' | 'อื่นๆ'
@@ -63,7 +63,7 @@ func CreateTables(db *sql.DB) error {
 	-- Table: dm_record (บันทึกน้ำตาล + ความดัน)
 	CREATE TABLE IF NOT EXISTS dm_record (
 		id            BIGSERIAL   PRIMARY KEY,
-		patient_id    BIGINT      NOT NULL REFERENCES dm_patient(id) ON DELETE CASCADE,
+		patient_cid   VARCHAR(13),               -- CID ของผู้ถูกบันทึก (NULL ถ้า staff บันทึกของตัวเอง)
 		recorded_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
 		-- น้ำตาลปลายนิ้ว
@@ -76,20 +76,16 @@ func CreateTables(db *sql.DB) error {
 		pulse         SMALLINT,                  -- bpm ชีพจร (ไม่บังคับ)
 
 		-- ผู้บันทึก
-		recorder_type VARCHAR(20) NOT NULL DEFAULT 'self', -- 'self' | 'community' | 'hospital'
-		staff_id      BIGINT      REFERENCES dm_staff(id), -- NULL ถ้า recorder_type='self'
+		recorder_type VARCHAR(20) NOT NULL DEFAULT 'self', -- 'self' | 'community' | 'hospital' | 'admin'
+		staff_id      BIGINT      REFERENCES dm_staff(id), -- NULL ถ้า patient บันทึกเอง
 
 		note          TEXT,
 		created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
 		-- Soft delete
-		deleted_at    TIMESTAMPTZ,                          -- NULL = ยังไม่ถูกลบ
-		deleted_by    BIGINT REFERENCES dm_staff(id)        -- id ของ staff ที่ลบ
+		deleted_at    TIMESTAMPTZ,
+		deleted_by    BIGINT REFERENCES dm_staff(id)
 	);
-
-	-- Migrate: เพิ่ม column สำหรับตารางที่มีอยู่แล้ว
-	ALTER TABLE dm_record ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
-	ALTER TABLE dm_record ADD COLUMN IF NOT EXISTS deleted_by BIGINT REFERENCES dm_staff(id);
 
 	-- Index
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_cid         ON dm_patient(cid);
@@ -98,7 +94,7 @@ func CreateTables(db *sql.DB) error {
 	CREATE INDEX IF NOT EXISTS idx_dm_staff_cid           ON dm_staff(cid);
 	CREATE INDEX IF NOT EXISTS idx_dm_staff_role          ON dm_staff(role);
 	CREATE INDEX IF NOT EXISTS idx_dm_staff_token_sid     ON dm_staff_token(staff_id);
-	CREATE INDEX IF NOT EXISTS idx_dm_record_patient_id   ON dm_record(patient_id);
+	CREATE INDEX IF NOT EXISTS idx_dm_record_patient_cid  ON dm_record(patient_cid);
 	CREATE INDEX IF NOT EXISTS idx_dm_record_recorded_at  ON dm_record(recorded_at);
 	CREATE INDEX IF NOT EXISTS idx_dm_record_staff_id     ON dm_record(staff_id);
 	CREATE INDEX IF NOT EXISTS idx_dm_record_deleted_at   ON dm_record(deleted_at);

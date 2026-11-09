@@ -22,7 +22,12 @@ func AddRecord(c *fiber.Ctx) error {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
 	}
 
-	id, err := service.AddRecord(claims.ID, req)
+	cid, err := service.GetPatientCID(claims.ID)
+	if err != nil {
+		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+	}
+
+	id, err := service.AddRecord(cid, req)
 	if err != nil {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "บันทึกไม่สำเร็จ"})
 	}

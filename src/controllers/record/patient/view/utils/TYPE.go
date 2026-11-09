@@ -13,8 +13,12 @@ type RecordItem struct {
 }
 
 type GetRecordQuery struct {
-	Page  int `query:"page"`
-	Limit int `query:"limit"`
+	Page     int    `query:"page"`
+	Limit    int    `query:"limit"`
+	DateFrom string `query:"date_from"` // YYYY-MM-DD
+	DateTo   string `query:"date_to"`   // YYYY-MM-DD
+	TimeFrom string `query:"time_from"` // HH:MM
+	TimeTo   string `query:"time_to"`   // HH:MM
 }
 
 type GetRecordResponse struct {
