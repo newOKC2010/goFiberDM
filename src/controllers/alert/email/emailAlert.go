@@ -41,6 +41,12 @@ func SendStaffRegisterAlert(to, staffName, facilityName, role string) error {
 	return SendEmailSMTP(to, subject, body)
 }
 
+func SendThresholdAlert(to, patientCID, alertType, value, recordedAt, recorderName string) error {
+	subject := "⚠️ แจ้งเตือนค่าผิดปกติ — ระบบติดตามเบาหวาน DM"
+	body := handlerEmailAlert.CreateThresholdAlertEmailHTML(patientCID, alertType, value, recordedAt, recorderName)
+	return SendEmailSMTP(to, subject, body)
+}
+
 func SendStaffApprovedAlert(to, staffName string) error {
 	subject := "บัญชีของคุณได้รับการอนุมัติ — ระบบติดตามเบาหวาน DM"
 	body := handlerEmailAlert.CreateStaffApprovedEmailHTML(staffName)

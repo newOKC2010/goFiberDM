@@ -97,6 +97,15 @@ func SendMophStaffRegister(cids []string, staffName, facilityName, role string) 
 	return SendAlert(payload)
 }
 
+func SendMophThresholdAlert(cids []string, patientCID, alertType, value, recordedAt, recorderName string) mophAlertUtils.AlertResponse {
+	flexMsg := handlerMophAlert.CreateThresholdAlertFlexMessage(patientCID, alertType, value, recordedAt, recorderName)
+	payload := mophAlertUtils.FlexAlertPayload{
+		CID:      cids,
+		Messages: []mophAlertUtils.FlexMessage{flexMsg},
+	}
+	return SendAlert(payload)
+}
+
 func SendMophStaffApproved(cid, staffName string) mophAlertUtils.AlertResponse {
 	flexMsg := handlerMophAlert.CreateStaffApprovedFlexMessage(staffName)
 	payload := mophAlertUtils.FlexAlertPayload{

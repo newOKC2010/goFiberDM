@@ -76,6 +76,77 @@ func CreateStaffRegisterFlexMessage(staffName, facilityName, role string) mophAl
 	}
 }
 
+// แจ้ง hospital+admin เมื่อค่าผิดปกติ
+func CreateThresholdAlertFlexMessage(patientCID, alertType, value, recordedAt, recorderName string) mophAlertUtils.FlexMessage {
+	return mophAlertUtils.FlexMessage{
+		Type:    "flex",
+		AltText: "⚠️ แจ้งเตือนค่าผิดปกติ",
+		Contents: mophAlertUtils.FlexBubble{
+			Type: "bubble",
+			Header: &mophAlertUtils.FlexBox{
+				Type:   "box",
+				Layout: "vertical",
+				Contents: []interface{}{
+					mophAlertUtils.FlexText{
+						Type:   "text",
+						Text:   "🩺 ระบบติดตามเบาหวาน DM",
+						Weight: "bold",
+						Size:   "md",
+						Color:  "#6ee778ff",
+					},
+				},
+			},
+			Body: &mophAlertUtils.FlexBox{
+				Type:    "box",
+				Layout:  "vertical",
+				Spacing: "md",
+				Contents: []interface{}{
+					mophAlertUtils.FlexText{
+						Type:   "text",
+						Text:   "⚠️ ตรวจพบค่าผิดปกติ",
+						Weight: "bold",
+						Size:   "sm",
+						Color:  "#dc2626",
+						Wrap:   true,
+					},
+					mophAlertUtils.FlexText{
+						Type:  "text",
+						Text:  fmt.Sprintf("ผู้ป่วย CID: %s", patientCID),
+						Size:  "sm",
+						Color: "#333333",
+					},
+					mophAlertUtils.FlexText{
+						Type:  "text",
+						Text:  fmt.Sprintf("ประเภท: %s", alertType),
+						Size:  "sm",
+						Color: "#333333",
+						Wrap:  true,
+					},
+					mophAlertUtils.FlexText{
+						Type:  "text",
+						Text:  fmt.Sprintf("ค่าที่ตรวจพบ: %s", value),
+						Size:  "sm",
+						Color: "#333333",
+					},
+					mophAlertUtils.FlexText{
+						Type:  "text",
+						Text:  fmt.Sprintf("เวลา: %s", recordedAt),
+						Size:  "sm",
+						Color: "#333333",
+					},
+					mophAlertUtils.FlexText{
+						Type:   "text",
+						Text:   fmt.Sprintf("บันทึกโดย: %s", recorderName),
+						Size:   "xs",
+						Color:  "#888888",
+						Margin: "sm",
+					},
+				},
+			},
+		},
+	}
+}
+
 // แจ้ง staff เมื่อได้รับอนุมัติ
 func CreateStaffApprovedFlexMessage(staffName string) mophAlertUtils.FlexMessage {
 	return mophAlertUtils.FlexMessage{

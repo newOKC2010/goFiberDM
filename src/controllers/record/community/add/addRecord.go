@@ -4,6 +4,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	authShared "dm_backend/src/controllers/auth/shared"
+	threshold "dm_backend/src/controllers/alert/threshold"
 	handler "dm_backend/src/controllers/record/community/add/handler"
 	service "dm_backend/src/controllers/record/community/add/service"
 	utils "dm_backend/src/controllers/record/community/add/utils"
@@ -59,6 +60,16 @@ func AddRecord(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "บันทึกไม่สำเร็จ"})
 	}
+
+	// ตรวจค่าเกินเกณฑ์ — ส่ง alert async
+	threshold.Notify(threshold.AlertInfo{
+		PatientCID:   patientCID,
+		BloodSugar:   req.BloodSugar,
+		Systolic:     req.Systolic,
+		Diastolic:    req.Diastolic,
+		RecordedAt:   func() string { if req.RecordedAt != nil { return *req.RecordedAt }; return "ไม่ระบุ" }(),
+		RecorderName: claims.Email,
+	})
 
 	return c.Status(201).JSON(utils.Response{Success: true, Message: "บันทึกสำเร็จ", ID: id})
 }
