@@ -5,6 +5,54 @@ import (
 	conn "dm_backend/src/database"
 )
 
+type AdminInfo struct {
+	Email string
+	CID   *string
+	Name  string
+}
+
+type StaffInfo struct {
+	Email        string
+	CID          *string
+	FirstName    string
+	LastName     string
+	FacilityName string
+	Role         string
+}
+
+// ดึง admin ที่ is_active=true ทั้งหมด (สำหรับส่ง alert)
+func GetHospitalAdmins() ([]AdminInfo, error) {
+	rows, err := conn.DB.Query(
+		`SELECT email, cid, first_name || ' ' || last_name FROM dm_staff
+		 WHERE role='admin' AND is_active=true`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []AdminInfo
+	for rows.Next() {
+		var a AdminInfo
+		if err := rows.Scan(&a.Email, &a.CID, &a.Name); err != nil {
+			return nil, err
+		}
+		list = append(list, a)
+	}
+	return list, nil
+}
+
+// ดึงข้อมูล staff ตาม id (สำหรับส่ง alert หลังอนุมัติ)
+func GetStaffByID(id int64) (*StaffInfo, error) {
+	var s StaffInfo
+	err := conn.DB.QueryRow(
+		`SELECT email, cid, first_name, last_name, facility_name, role FROM dm_staff WHERE id=$1`, id,
+	).Scan(&s.Email, &s.CID, &s.FirstName, &s.LastName, &s.FacilityName, &s.Role)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
 func GetPendingStaff(page, limit int, search string) ([]utils.StaffPending, int, error) {
 	searchParam := "%" + search + "%"
 

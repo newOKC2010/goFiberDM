@@ -24,10 +24,10 @@ func SetupAuthDMRoutes(app fiber.Router, db *sql.DB) {
 	app.Post("/register/staff", registerStaff.Register)
 
 	// Status — ตรวจสอบ token (ทุก role เข้าได้)
-	app.Get("/status", mw.AuthGuard("patient", "community", "hospital"), statusCtrl.CheckStatus)
+	app.Get("/status", mw.AuthGuard("patient", "community", "hospital", "admin"), statusCtrl.CheckStatus)
 
-	// Admin — hospital เท่านั้น
-	admin := app.Group("/admin", mw.AuthGuard("hospital"))
+	// Admin — admin เท่านั้น
+	admin := app.Group("/admin", mw.AuthGuard("admin"))
 	admin.Get("/staff/pending", adminCtrl.GetPendingStaff)
 	admin.Patch("/staff/:id/status", adminCtrl.UpdateStaffStatus)
 }

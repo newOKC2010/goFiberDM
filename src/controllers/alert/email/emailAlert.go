@@ -34,3 +34,15 @@ func SendOTPEmail(to, otpCode, fullName string) error {
 	body := handlerEmailAlert.CreateOTPEmailHTML(otpCode, fullName)
 	return SendEmailSMTP(to, subject, body)
 }
+
+func SendStaffRegisterAlert(to, staffName, facilityName, role string) error {
+	subject := "แจ้งเตือน: มีเจ้าหน้าที่ลงทะเบียนใหม่"
+	body := handlerEmailAlert.CreateStaffRegisterEmailHTML(staffName, facilityName, role)
+	return SendEmailSMTP(to, subject, body)
+}
+
+func SendStaffApprovedAlert(to, staffName string) error {
+	subject := "บัญชีของคุณได้รับการอนุมัติ — ระบบติดตามเบาหวาน DM"
+	body := handlerEmailAlert.CreateStaffApprovedEmailHTML(staffName)
+	return SendEmailSMTP(to, subject, body)
+}

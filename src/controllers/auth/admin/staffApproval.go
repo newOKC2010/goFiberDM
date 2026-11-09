@@ -5,6 +5,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	emailAlert "dm_backend/src/controllers/alert/email"
+	mophAlert "dm_backend/src/controllers/alert/moph"
 	adminHandler "dm_backend/src/controllers/auth/admin/handler"
 	service "dm_backend/src/controllers/auth/admin/service"
 	utils "dm_backend/src/controllers/auth/admin/utils"
@@ -46,12 +48,27 @@ func UpdateStaffStatus(c *fiber.Ctx) error {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: "ข้อมูลไม่ถูกต้อง"})
 	}
 
+	// ดึงข้อมูล staff ก่อน update (เพื่อส่ง alert)
+	staffInfo, err := service.GetStaffByID(id)
+	if err != nil {
+		return c.Status(404).JSON(utils.Response{Success: false, Message: "ไม่พบเจ้าหน้าที่"})
+	}
+
 	found, err := service.UpdateStaffStatus(id, req.IsActive)
 	if err != nil {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 	}
 	if !found {
 		return c.Status(404).JSON(utils.Response{Success: false, Message: "ไม่พบเจ้าหน้าที่"})
+	}
+
+	// แจ้งเตือน staff เมื่ออนุมัติ (background)
+	if req.IsActive {
+		fullName := staffInfo.FirstName + " " + staffInfo.LastName
+		go emailAlert.SendStaffApprovedAlert(staffInfo.Email, fullName)
+		if staffInfo.CID != nil && *staffInfo.CID != "" {
+			go mophAlert.SendMophStaffApproved(*staffInfo.CID, fullName)
+		}
 	}
 
 	msg := "ปฏิเสธบัญชีเรียบร้อย"

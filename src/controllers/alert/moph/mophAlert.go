@@ -86,3 +86,22 @@ func SendMophOTP(cid, otpCode, fullName string) mophAlertUtils.AlertResponse {
 	}
 	return SendAlert(payload)
 }
+
+// แจ้ง admins หลายคนพร้อมกัน (ส่ง CID list)
+func SendMophStaffRegister(cids []string, staffName, facilityName, role string) mophAlertUtils.AlertResponse {
+	flexMsg := handlerMophAlert.CreateStaffRegisterFlexMessage(staffName, facilityName, role)
+	payload := mophAlertUtils.FlexAlertPayload{
+		CID:      cids,
+		Messages: []mophAlertUtils.FlexMessage{flexMsg},
+	}
+	return SendAlert(payload)
+}
+
+func SendMophStaffApproved(cid, staffName string) mophAlertUtils.AlertResponse {
+	flexMsg := handlerMophAlert.CreateStaffApprovedFlexMessage(staffName)
+	payload := mophAlertUtils.FlexAlertPayload{
+		CID:      []string{cid},
+		Messages: []mophAlertUtils.FlexMessage{flexMsg},
+	}
+	return SendAlert(payload)
+}

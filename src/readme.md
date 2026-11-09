@@ -33,7 +33,7 @@ Base URL: `http://localhost:8081`
 ---
 
 ### POST `/register/staff`
-ลงทะเบียนเจ้าหน้าที่ (`is_active = false` รอ admin อนุมัติ)
+ลงทะเบียนเจ้าหน้าที่ (`is_active = false` รอ admin อนุมัติ) — หลัง register สำเร็จ จะส่ง alert แจ้ง hospital admin ทุกคนทั้ง email และ LINE หมอพร้อม (ถ้ามี CID)
 
 **Request**
 ```json
@@ -118,12 +118,12 @@ Authorization: Bearer <token>
 
 ---
 
-## Admin (hospital เท่านั้น)
+## Admin (role=`admin` เท่านั้น)
 
 ### GET `/admin/staff/pending`
 รายชื่อเจ้าหน้าที่ที่รออนุมัติ (`is_active = false`) แบบ pagination
 
-**Header:** `Authorization: Bearer <hospital_token>`
+**Header:** `Authorization: Bearer <admin_token>`
 
 **Query Params**
 | param | default | คำอธิบาย |
@@ -145,9 +145,9 @@ Authorization: Bearer <token>
 ---
 
 ### PATCH `/admin/staff/:id/status`
-อนุมัติ/ปฏิเสธบัญชีเจ้าหน้าที่
+อนุมัติ/ปฏิเสธบัญชีเจ้าหน้าที่ — ถ้าอนุมัติ (`is_active: true`) จะส่ง alert แจ้งเตือนไปยัง staff ทั้ง email และ LINE หมอพร้อม (ถ้ามี CID)
 
-**Header:** `Authorization: Bearer <hospital_token>`
+**Header:** `Authorization: Bearer <admin_token>`
 
 **Request**
 ```json
@@ -169,9 +169,10 @@ Authorization: Bearer <token>
 
 | role | กลุ่ม | สิทธิ์ |
 |------|-------|--------|
-| `patient` | ผู้ป่วย | บันทึก/ดูข้อมูลตัวเอง |
-| `community` | เจ้าหน้าที่ชุมชน | บันทึกแทนผู้ป่วย |
-| `hospital` | เจ้าหน้าที่ รพ. | ดู dashboard ภาพรวม / admin |
+| `patient` | ผู้ป่วย | เพิ่ม/แก้ไขข้อมูลตัวเอง · ดูได้แค่ข้อมูลตัวเอง |
+| `community` | เจ้าหน้าที่ชุมชน | เพิ่ม/แก้ไขข้อมูลตัวเอง · เพิ่มข้อมูล patient ได้ · ดูได้แค่ข้อมูลตัวเองและที่ตัวเองลงไว้ |
+| `hospital` | เจ้าหน้าที่ รพ. | ทุกอย่างของ community + dashboard ภาพรวม + ลบข้อมูลได้ทุกคน (soft delete) |
+| `admin` | ผู้ดูแลระบบ | ทุกอย่างของทุก role + ปลด/เปิด active + รับ alert เมื่อมีเจ้าหน้าที่ลงทะเบียน (ตั้งค่าใน DB เท่านั้น) |
 
 ---
 
@@ -199,3 +200,6 @@ Authorization: Bearer <token>
 | 2026-11-05 | เพิ่ม `POST /register/staff` · `dm_staff.is_active` default = `false` |
 | 2026-11-05 | เพิ่ม `GET /admin/staff/pending` + `PATCH /admin/staff/:id/status` |
 | 2026-11-09 | รวม auth เป็น route เดียว: `/auth/request-otp`, `/auth/verify-otp` (ค้นหา email อัตโนมัติ) |
+| 2026-11-09 | `POST /register/staff` — ส่ง alert แจ้ง hospital admin ทุกคนหลัง register |
+| 2026-11-09 | `PATCH /admin/staff/:id/status` — ส่ง alert แจ้ง staff หลังได้รับอนุมัติ |
+| 2026-11-09 | เพิ่ม role `admin` แยกจาก `hospital` — admin เท่านั้นที่รับ alert และอนุมัติ staff |
