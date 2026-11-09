@@ -11,11 +11,12 @@ func CreateTables(db *sql.DB) error {
 	CREATE TABLE IF NOT EXISTS dm_patient (
 		id             BIGSERIAL    PRIMARY KEY,
 		cid            VARCHAR(13)  UNIQUE,
-		hn             VARCHAR(20),
 		first_name     VARCHAR(100) NOT NULL,
 		last_name      VARCHAR(100) NOT NULL,
-		gender         VARCHAR(10)  NOT NULL,     -- 'ชาย' | 'หญิง' | 'อื่นๆ'
+		gender         VARCHAR(10)  NOT NULL,        -- 'ชาย' | 'หญิง' | 'อื่นๆ'
 		birth_date     DATE,
+		age            SMALLINT,                    -- อายุ (ปี)
+		phone          VARCHAR(20),
 		email          VARCHAR(255) UNIQUE NOT NULL, -- ใช้ login
 		is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
 		otp_code       VARCHAR(10),
@@ -43,7 +44,7 @@ func CreateTables(db *sql.DB) error {
 		facility_code  VARCHAR(20),              -- รหัสสถานพยาบาล
 		facility_name  VARCHAR(255),             -- ชื่อสถานพยาบาล
 		email          VARCHAR(255) UNIQUE NOT NULL, -- ใช้ login
-		is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
+		is_active      BOOLEAN      NOT NULL DEFAULT FALSE, -- รอ admin อนุมัติ
 		otp_code       VARCHAR(10),
 		otp_expires_at TIMESTAMPTZ,
 		created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),

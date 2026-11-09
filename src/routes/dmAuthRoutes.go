@@ -6,8 +6,11 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	patientAuth "dm_backend/src/controllers/auth/patient"
+	registerPatient "dm_backend/src/controllers/auth/register/patient"
+	registerStaff "dm_backend/src/controllers/auth/register/staff"
 	staffAuth "dm_backend/src/controllers/auth/staff"
-	statusCtrl "dm_backend/src/controllers/status"
+	statusCtrl "dm_backend/src/controllers/auth/status"
+	adminCtrl "dm_backend/src/controllers/auth/admin"
 	mw "dm_backend/src/middleware"
 )
 
@@ -22,10 +25,17 @@ func SetupAuthDMRoutes(app fiber.Router, db *sql.DB) {
 	staff.Post("/request-otp", staffAuth.RequestOTP)
 	staff.Post("/verify-otp", staffAuth.VerifyOTP)
 
+	// Register
+	app.Post("/register/patient", registerPatient.Register)
+	app.Post("/register/staff", registerStaff.Register)
+
 	// Status — ตรวจสอบ token (ทุก role เข้าได้)
 	app.Get("/status", mw.AuthGuard("patient", "community", "hospital"), statusCtrl.CheckStatus)
 
-	// TODO: เพิ่ม routes ถัดไป
-	// app.Post("/record",    mw.AuthGuard("patient","community"), ...)
-	// app.Get("/dashboard",  mw.AuthGuard("hospital"), ...)
+	// Admin — hospital เท่านั้น
+	admin := app.Group("/admin", mw.AuthGuard("hospital"))
+	admin.Get("/staff/pending",      adminCtrl.GetPendingStaff)
+	admin.Patch("/staff/:id/status", adminCtrl.UpdateStaffStatus)
+
+
 }
