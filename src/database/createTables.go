@@ -80,8 +80,16 @@ func CreateTables(db *sql.DB) error {
 		staff_id      BIGINT      REFERENCES dm_staff(id), -- NULL ถ้า recorder_type='self'
 
 		note          TEXT,
-		created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+		-- Soft delete
+		deleted_at    TIMESTAMPTZ,                          -- NULL = ยังไม่ถูกลบ
+		deleted_by    BIGINT REFERENCES dm_staff(id)        -- id ของ staff ที่ลบ
 	);
+
+	-- Migrate: เพิ่ม column สำหรับตารางที่มีอยู่แล้ว
+	ALTER TABLE dm_record ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+	ALTER TABLE dm_record ADD COLUMN IF NOT EXISTS deleted_by BIGINT REFERENCES dm_staff(id);
 
 	-- Index
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_cid         ON dm_patient(cid);
@@ -93,6 +101,7 @@ func CreateTables(db *sql.DB) error {
 	CREATE INDEX IF NOT EXISTS idx_dm_record_patient_id   ON dm_record(patient_id);
 	CREATE INDEX IF NOT EXISTS idx_dm_record_recorded_at  ON dm_record(recorded_at);
 	CREATE INDEX IF NOT EXISTS idx_dm_record_staff_id     ON dm_record(staff_id);
+	CREATE INDEX IF NOT EXISTS idx_dm_record_deleted_at   ON dm_record(deleted_at);
 	`
 
 	_, err := db.Exec(schema)

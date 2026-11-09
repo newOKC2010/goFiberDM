@@ -118,6 +118,102 @@ Authorization: Bearer <token>
 
 ---
 
+## Record
+
+### POST `/record/patient`
+บันทึกข้อมูลน้ำตาล/ความดันตัวเอง — `patient` เท่านั้น
+
+**Header:** `Authorization: Bearer <patient_token>`
+
+**Request**
+```json
+{
+  "blood_sugar": 120.5,
+  "meal_timing": "after_meal",
+  "systolic":    130,
+  "diastolic":   85,
+  "pulse":       72,
+  "note":        "หลังอาหารเย็น",
+  "recorded_at": "2026-11-09T18:00:00"
+}
+```
+> ต้องมีอย่างน้อย `blood_sugar` หรือ `systolic`+`diastolic`
+> `meal_timing` ต้องเป็น `before_meal` หรือ `after_meal`
+> `pulse`, `note`, `recorded_at` — optional (ถ้าไม่ส่ง `recorded_at` ใช้เวลาปัจจุบัน)
+
+**Response**
+```json
+{ "success": true, "message": "บันทึกสำเร็จ", "id": 1 }
+```
+**Error cases:** `400` ข้อมูลไม่ครบ/ไม่ถูกต้อง · `401` · `500`
+
+---
+
+### PATCH `/record/patient/:id`
+แก้ไขข้อมูลที่เคยบันทึก — `patient` เท่านั้น (แก้ไขได้เฉพาะของตัวเอง)
+
+**Header:** `Authorization: Bearer <patient_token>`
+
+**Request** (ส่งเฉพาะ field ที่ต้องการแก้ไข)
+```json
+{
+  "blood_sugar": 115.0,
+  "meal_timing": "before_meal",
+  "systolic":    125,
+  "diastolic":   80,
+  "pulse":       70,
+  "note":        "แก้ไขบันทึก",
+  "recorded_at": "2026-11-09T18:30:00"
+}
+```
+> ต้องส่งอย่างน้อย 1 field
+
+**Response**
+```json
+{ "success": true, "message": "แก้ไขสำเร็จ" }
+```
+**Error cases:** `400` ไม่มีข้อมูล/ไม่ถูกต้อง · `403` ไม่มีสิทธิ์ (record ไม่ใช่ของตัวเอง) · `404` ไม่พบ record · `500`
+
+---
+
+### GET `/record/patient`
+ดูประวัติการบันทึกน้ำตาล/ความดันของตัวเอง — `patient` เท่านั้น
+
+**Header:** `Authorization: Bearer <patient_token>`
+
+**Query Params**
+| param | default | คำอธิบาย |
+|-------|---------|----------|
+| `page` | 1 | หน้าที่ต้องการ |
+| `limit` | 10 | จำนวนต่อหน้า |
+
+**Response**
+```json
+{
+  "success": true,
+  "message": "ดึงข้อมูลสำเร็จ",
+  "data": [
+    {
+      "id": 1,
+      "recorded_at": "2026-11-09T10:00:00+07:00",
+      "blood_sugar": 120.5,
+      "meal_timing": "after_meal",
+      "systolic": 130,
+      "diastolic": 85,
+      "pulse": 72,
+      "recorder_type": "self",
+      "note": ""
+    }
+  ],
+  "total": 5
+}
+```
+> `blood_sugar`, `meal_timing`, `systolic`, `diastolic`, `pulse`, `note` — อาจเป็น null ถ้าไม่ได้บันทึก
+
+**Error cases:** `401` · `403`
+
+---
+
 ## Admin (role=`admin` เท่านั้น)
 
 ### GET `/admin/staff/pending`
@@ -203,3 +299,6 @@ Authorization: Bearer <token>
 | 2026-11-09 | `POST /register/staff` — ส่ง alert แจ้ง hospital admin ทุกคนหลัง register |
 | 2026-11-09 | `PATCH /admin/staff/:id/status` — ส่ง alert แจ้ง staff หลังได้รับอนุมัติ |
 | 2026-11-09 | เพิ่ม role `admin` แยกจาก `hospital` — admin เท่านั้นที่รับ alert และอนุมัติ staff |
+| 2026-11-09 | เพิ่ม `GET /record/patient` — ดูประวัติน้ำตาล/ความดันตัวเอง (patient) แบบ pagination |
+| 2026-11-09 | เพิ่ม `POST /record/patient` — บันทึกข้อมูลน้ำตาล/ความดันตัวเอง (patient) |
+| 2026-11-09 | เพิ่ม `PATCH /record/patient/:id` — แก้ไขข้อมูล (patient, เฉพาะของตัวเอง) |
