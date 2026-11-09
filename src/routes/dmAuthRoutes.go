@@ -5,27 +5,21 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
-	patientAuth "dm_backend/src/controllers/auth/patient"
+	login "dm_backend/src/controllers/auth/login"
 	registerPatient "dm_backend/src/controllers/auth/register/patient"
 	registerStaff "dm_backend/src/controllers/auth/register/staff"
-	staffAuth "dm_backend/src/controllers/auth/staff"
 	statusCtrl "dm_backend/src/controllers/auth/status"
 	adminCtrl "dm_backend/src/controllers/auth/admin"
 	mw "dm_backend/src/middleware"
 )
 
 func SetupAuthDMRoutes(app fiber.Router, db *sql.DB) {
-	// Auth - ผู้ป่วย
-	patient := app.Group("/auth/patient")
-	patient.Post("/request-otp", patientAuth.RequestOTP)
-	patient.Post("/verify-otp", patientAuth.VerifyOTP)
+	// Auth — ทุก role ใช้ route เดียวกัน (ค้นหาจาก email อัตโนมัติ)
+	auth := app.Group("/auth")
+	auth.Post("/request-otp", login.RequestOTP)
+	auth.Post("/verify-otp", login.VerifyOTP)
 
-	// Auth - เจ้าหน้าที่
-	staff := app.Group("/auth/staff")
-	staff.Post("/request-otp", staffAuth.RequestOTP)
-	staff.Post("/verify-otp", staffAuth.VerifyOTP)
-
-	// Register
+	// Register — แยกตาม type
 	app.Post("/register/patient", registerPatient.Register)
 	app.Post("/register/staff", registerStaff.Register)
 
@@ -34,8 +28,6 @@ func SetupAuthDMRoutes(app fiber.Router, db *sql.DB) {
 
 	// Admin — hospital เท่านั้น
 	admin := app.Group("/admin", mw.AuthGuard("hospital"))
-	admin.Get("/staff/pending",      adminCtrl.GetPendingStaff)
+	admin.Get("/staff/pending", adminCtrl.GetPendingStaff)
 	admin.Patch("/staff/:id/status", adminCtrl.UpdateStaffStatus)
-
-
 }

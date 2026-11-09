@@ -4,7 +4,7 @@ import (
 	"log"
 
 	cors "dm_backend/src/controllers/cors"
-	conn "dm_backend/src/database/connection"
+	conn "dm_backend/src/database"
 	loadenv "dm_backend/src/loadenv"
 	routes "dm_backend/src/routes"
 

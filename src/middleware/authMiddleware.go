@@ -7,7 +7,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	authShared "dm_backend/src/controllers/auth/shared"
-	conn "dm_backend/src/database/connection"
+	conn "dm_backend/src/database"
 )
 
 // AuthGuard ตรวจ JWT + role + token ใน DB + is_active

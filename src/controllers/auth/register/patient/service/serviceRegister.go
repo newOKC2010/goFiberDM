@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"strings"
 
-	conn "dm_backend/src/database/connection"
 	utils "dm_backend/src/controllers/auth/register/patient/utils"
+	conn "dm_backend/src/database"
 )
 
 func EmailExists(email string) (bool, error) {

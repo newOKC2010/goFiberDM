@@ -86,7 +86,6 @@ func CreateTables(db *sql.DB) error {
 	-- Index
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_cid         ON dm_patient(cid);
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_email        ON dm_patient(email);
-	CREATE INDEX IF NOT EXISTS idx_dm_patient_hn          ON dm_patient(hn);
 	CREATE INDEX IF NOT EXISTS idx_dm_patient_token_pid   ON dm_patient_token(patient_id);
 	CREATE INDEX IF NOT EXISTS idx_dm_staff_cid           ON dm_staff(cid);
 	CREATE INDEX IF NOT EXISTS idx_dm_staff_role          ON dm_staff(role);

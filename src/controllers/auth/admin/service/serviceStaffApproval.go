@@ -1,8 +1,8 @@
 package adminService
 
 import (
-	conn "dm_backend/src/database/connection"
 	utils "dm_backend/src/controllers/auth/admin/utils"
+	conn "dm_backend/src/database"
 )
 
 func GetPendingStaff(page, limit int, search string) ([]utils.StaffPending, int, error) {
