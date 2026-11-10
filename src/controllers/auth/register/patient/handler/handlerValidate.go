@@ -6,7 +6,7 @@ import (
 )
 
 var emailRegex = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
-var validGenders = map[string]bool{"ชาย": true, "หญิง": true, "อื่นๆ": true}
+var validGenders = map[string]bool{"ชาย": true, "หญิง": true}
 
 func ValidateEmail(email string) string {
 	if email == "" {
@@ -37,7 +37,7 @@ func ValidateCID(cid string) string {
 
 func ValidateBirthDate(birthDate string) string {
 	if birthDate == "" {
-		return ""
+		return "กรุณาระบุวันเกิด"
 	}
 	if _, err := time.Parse("2006-01-02", birthDate); err != nil {
 		return "รูปแบบวันเกิดไม่ถูกต้อง (YYYY-MM-DD)"
@@ -45,12 +45,16 @@ func ValidateBirthDate(birthDate string) string {
 	return ""
 }
 
-func ValidateAge(age *int) string {
-	if age == nil {
-		return ""
+func ValidateAge(age int) string {
+	if age <= 0 || age > 150 {
+		return "กรุณาระบุอายุให้ถูกต้อง"
 	}
-	if *age < 0 || *age > 150 {
-		return "อายุไม่ถูกต้อง"
+	return ""
+}
+
+func ValidatePhone(phone string) string {
+	if phone == "" {
+		return "กรุณาระบุเบอร์โทร"
 	}
 	return ""
 }

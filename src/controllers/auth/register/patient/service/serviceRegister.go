@@ -1,7 +1,6 @@
 package registerPatientService
 
 import (
-	"database/sql"
 	"strings"
 
 	utils "dm_backend/src/controllers/auth/register/patient/utils"
@@ -25,32 +24,16 @@ func CIDExists(cid string) (bool, error) {
 }
 
 func CreatePatient(req utils.RegisterRequest) error {
-	var cid, birthDate, phone sql.NullString
-	var age sql.NullInt32
-
-	if req.CID != "" {
-		cid = sql.NullString{String: req.CID, Valid: true}
-	}
-	if req.BirthDate != "" {
-		birthDate = sql.NullString{String: req.BirthDate, Valid: true}
-	}
-	if req.Phone != "" {
-		phone = sql.NullString{String: req.Phone, Valid: true}
-	}
-	if req.Age != nil {
-		age = sql.NullInt32{Int32: int32(*req.Age), Valid: true}
-	}
-
 	_, err := conn.DB.Exec(
 		`INSERT INTO dm_patient (cid, first_name, last_name, gender, birth_date, age, phone, email)
 		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-		cid,
+		req.CID,
 		strings.TrimSpace(req.FirstName),
 		strings.TrimSpace(req.LastName),
 		req.Gender,
-		birthDate,
-		age,
-		phone,
+		req.BirthDate,
+		req.Age,
+		strings.TrimSpace(req.Phone),
 		strings.ToLower(strings.TrimSpace(req.Email)),
 	)
 	return err

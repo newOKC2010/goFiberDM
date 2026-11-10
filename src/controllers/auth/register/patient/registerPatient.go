@@ -42,6 +42,9 @@ func Register(c *fiber.Ctx) error {
 	if msg := handler.ValidateAge(req.Age); msg != "" {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
 	}
+	if msg := handler.ValidatePhone(req.Phone); msg != "" {
+		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
+	}
 
 	// ตรวจซ้ำ email
 	if exists, err := service.EmailExists(req.Email); err != nil {
