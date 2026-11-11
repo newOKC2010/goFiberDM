@@ -38,7 +38,7 @@ func VerifyOTP(c *fiber.Ctx) error {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 	}
 
-	if err := service.SaveToken(account.TableName, account.ID, token); err != nil {
+	if err := service.SaveToken(account.ID, token); err != nil {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 	}
 

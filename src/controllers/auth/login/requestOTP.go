@@ -33,7 +33,7 @@ func RequestOTP(c *fiber.Ctx) error {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 	}
 
-	if err := service.SaveOTP(account.TableName, req.Email, otp); err != nil {
+	if err := service.SaveOTP(req.Email, otp); err != nil {
 		log.Printf("❌ SaveOTP: %v", err)
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 	}

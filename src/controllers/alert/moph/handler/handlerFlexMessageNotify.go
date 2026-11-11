@@ -8,9 +8,9 @@ import (
 
 // แจ้ง admin เมื่อมีเจ้าหน้าที่ลงทะเบียนใหม่
 func CreateStaffRegisterFlexMessage(staffName, facilityName, role string) mophAlertUtils.FlexMessage {
-	roleLabel := "เจ้าหน้าที่ชุมชน"
-	if role == "hospital" {
-		roleLabel = "เจ้าหน้าที่โรงพยาบาล"
+	roleLabel := "เจ้าหน้าที่"
+	if role == "admin" {
+		roleLabel = "ผู้ดูแลระบบ"
 	}
 	return mophAlertUtils.FlexMessage{
 		Type:    "flex",
@@ -76,7 +76,7 @@ func CreateStaffRegisterFlexMessage(staffName, facilityName, role string) mophAl
 	}
 }
 
-// แจ้ง hospital+admin เมื่อค่าผิดปกติ
+// แจ้ง staff+admin เมื่อค่าผิดปกติ
 func CreateThresholdAlertFlexMessage(patientCID, alertType, value, recordedAt, recorderName string) mophAlertUtils.FlexMessage {
 	return mophAlertUtils.FlexMessage{
 		Type:    "flex",

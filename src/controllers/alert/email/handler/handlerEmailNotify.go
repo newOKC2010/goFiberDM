@@ -4,9 +4,9 @@ import "fmt"
 
 // แจ้ง admin เมื่อมีเจ้าหน้าที่ลงทะเบียนใหม่
 func CreateStaffRegisterEmailHTML(staffName, facilityName, role string) string {
-	roleLabel := "เจ้าหน้าที่ชุมชน"
-	if role == "hospital" {
-		roleLabel = "เจ้าหน้าที่โรงพยาบาล"
+	roleLabel := "เจ้าหน้าที่"
+	if role == "admin" {
+		roleLabel = "ผู้ดูแลระบบ"
 	}
 	return fmt.Sprintf(`
 <div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px">
@@ -18,7 +18,7 @@ func CreateStaffRegisterEmailHTML(staffName, facilityName, role string) string {
 </div>`, staffName, facilityName, roleLabel)
 }
 
-// แจ้ง hospital+admin เมื่อค่าเกินเกณฑ์
+// แจ้ง staff+admin เมื่อค่าเกินเกณฑ์
 func CreateThresholdAlertEmailHTML(patientCID, alertType, value, recordedAt, recorderName string) string {
 	color := "#dc2626"
 	return fmt.Sprintf(`

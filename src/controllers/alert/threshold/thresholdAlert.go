@@ -25,8 +25,8 @@ type AlertInfo struct {
 
 func getRecipients() ([]StaffRecipient, error) {
 	rows, err := conn.DB.Query(
-		`SELECT email, COALESCE(cid,'') FROM dm_staff
-		 WHERE role IN ('hospital','admin') AND is_active = true`,
+		`SELECT email, cid FROM dm_user
+		 WHERE role IN ('staff','admin') AND is_active = true`,
 	)
 	if err != nil {
 		return nil, err

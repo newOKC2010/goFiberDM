@@ -17,6 +17,6 @@ func SetupAuthDMRoutes(app fiber.Router, db *sql.DB) {
 	auth.Post("/verify-otp", login.VerifyOTP)
 
 	// Status — ตรวจสอบ token (ทุก role เข้าได้)
-	app.Get("/status", mw.AuthGuard("patient", "staff", "hospital", "admin"), statusCtrl.CheckStatus)
+	app.Get("/status", mw.AuthGuard("patient", "staff", "admin"), statusCtrl.CheckStatus)
 
 }
