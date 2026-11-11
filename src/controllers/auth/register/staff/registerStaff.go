@@ -40,22 +40,33 @@ func Register(c *fiber.Ctx) error {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
 	}
 
-	if exists, err := service.EmailExists(req.Email); err != nil {
+	if exists, err := service.EmailExists(req.Email, req.CID); err != nil {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 	} else if exists {
 		return c.Status(409).JSON(utils.Response{Success: false, Message: "email นี้ถูกใช้งานแล้ว"})
 	}
+	role := handler.ResolveRole(req.FacilityCode)
+
+	// ตรวจ CID ใน dm_staff — active = ซ้ำ, inactive = staff เดิมสมัครกลับมา (อัพเดท row เดิม)
+	var existingStaffID int64
 	if req.CID != "" {
-		if exists, err := service.CIDExists(req.CID); err != nil {
+		status, err := service.CheckStaffCID(req.CID)
+		if err != nil {
 			return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
-		} else if exists {
+		}
+		if status.Exists && status.IsActive {
 			return c.Status(409).JSON(utils.Response{Success: false, Message: "เลขบัตรประชาชนนี้ถูกใช้งานแล้ว"})
+		}
+		if status.Exists && !status.IsActive {
+			existingStaffID = status.StaffID
 		}
 	}
 
-	role := handler.ResolveRole(req.FacilityCode)
-
-	if err := service.CreateStaff(req, role); err != nil {
+	if existingStaffID > 0 {
+		if err := service.ReRegisterStaff(existingStaffID, req, role); err != nil {
+			return c.Status(500).JSON(utils.Response{Success: false, Message: "ลงทะเบียนไม่สำเร็จ"})
+		}
+	} else if err := service.CreateStaff(req, role); err != nil {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ลงทะเบียนไม่สำเร็จ"})
 	}
 

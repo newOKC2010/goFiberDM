@@ -7,15 +7,32 @@ import (
 	utils "dm_backend/src/controllers/record/community/edit/utils"
 )
 
-func EditRecord(recordID, staffID int64, req utils.EditRecordRequest) (bool, error) {
+// GetStaffCID ดึง CID ของ staff (อาจเป็น NULL)
+func GetStaffCID(staffID int64) (string, error) {
+	var cid *string
+	err := conn.DB.QueryRow(`SELECT cid FROM dm_staff WHERE id=$1`, staffID).Scan(&cid)
+	if err != nil || cid == nil {
+		return "", err
+	}
+	return *cid, nil
+}
+
+// EditRecord — แก้ได้เฉพาะ:
+// 1. record ที่ตัวเองบันทึก (staff_id = ตัวเอง)
+// 2. record ที่เคยลงเองสมัยเป็น patient (staff_id IS NULL และ patient_cid = CID ตัวเอง)
+func EditRecord(recordID, staffID int64, staffCID string, req utils.EditRecordRequest) (bool, error) {
 	var owner *int64
+	var patientCID *string
 	err := conn.DB.QueryRow(
-		`SELECT staff_id FROM dm_record WHERE id=$1 AND deleted_at IS NULL`, recordID,
-	).Scan(&owner)
+		`SELECT staff_id, patient_cid FROM dm_record WHERE id=$1 AND deleted_at IS NULL`, recordID,
+	).Scan(&owner, &patientCID)
 	if err != nil {
 		return false, nil
 	}
-	if owner == nil || *owner != staffID {
+
+	ownByStaff := owner != nil && *owner == staffID
+	ownAsPatient := owner == nil && staffCID != "" && patientCID != nil && *patientCID == staffCID
+	if !ownByStaff && !ownAsPatient {
 		return false, fmt.Errorf("forbidden")
 	}
 

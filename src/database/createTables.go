@@ -17,7 +17,7 @@ func CreateTables(db *sql.DB) error {
 		birth_date     DATE,
 		age            SMALLINT,                    -- อายุ (ปี)
 		phone          VARCHAR(20),
-		email          VARCHAR(255) UNIQUE NOT NULL, -- ใช้ login
+		email          VARCHAR(255) UNIQUE,          -- ใช้ login (NULL = staff ลงทะเบียนให้ ยังไม่ได้สมัครเอง)
 		is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
 		otp_code       VARCHAR(10),
 		otp_expires_at TIMESTAMPTZ,

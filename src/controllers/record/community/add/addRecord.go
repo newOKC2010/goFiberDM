@@ -49,7 +49,23 @@ func AddRecord(c *fiber.Ctx) error {
 			return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 		}
 		if isPatient {
-			return c.Status(400).JSON(utils.Response{Success: false, Message: "ไม่สามารถลงข้อมูลให้คนนี้ได้ เนื่องจากเจ้าตัวสามารถลงเองได้"})
+			// ตรวจว่า patient ลงทะเบียนแล้วหรือยัง (มี email หรือไม่)
+			hasEmail, err := service.PatientHasEmail(req.CID)
+			if err != nil {
+				return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+			}
+			if hasEmail {
+				return c.Status(400).JSON(utils.Response{Success: false, Message: "ไม่สามารถลงข้อมูลให้คนนี้ได้ เนื่องจากเจ้าตัวสามารถลงเองได้"})
+			}
+			// มี CID แต่ยังไม่ได้ลงทะเบียน (email = NULL) → บันทึกได้
+		} else {
+			// CID ไม่มีในระบบเลย → validate patient info แล้วสร้าง patient row
+			if msg := handler.ValidatePatientInfo(&req); msg != "" {
+				return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
+			}
+			if err := service.InsertPatientInfo(req.CID, req.FirstName, req.LastName, req.Gender, req.BirthDate, req.Phone, req.Age); err != nil {
+				return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+			}
 		}
 
 		patientCID = req.CID

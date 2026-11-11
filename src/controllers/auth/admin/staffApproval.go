@@ -64,6 +64,11 @@ func UpdateStaffStatus(c *fiber.Ctx) error {
 
 	// แจ้งเตือน staff เมื่ออนุมัติ (background)
 	if req.IsActive {
+		// ถ้า CID นี้เคยเป็น patient → ปิด account patient เดิม (ย้ายสถานะ)
+		if err := service.MigratePatientToStaff(id); err != nil {
+			return c.Status(500).JSON(utils.Response{Success: false, Message: "อนุมัติสำเร็จ แต่ปิดบัญชีผู้ป่วยเดิมไม่สำเร็จ"})
+		}
+
 		fullName := staffInfo.FirstName + " " + staffInfo.LastName
 		go emailAlert.SendStaffApprovedAlert(staffInfo.Email, fullName)
 		if staffInfo.CID != nil && *staffInfo.CID != "" {

@@ -28,7 +28,12 @@ func EditRecord(c *fiber.Ctx) error {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
 	}
 
-	found, err := service.EditRecord(id, claims.ID, req)
+	staffCID, err := service.GetStaffCID(claims.ID)
+	if err != nil {
+		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+	}
+
+	found, err := service.EditRecord(id, claims.ID, staffCID, req)
 	if err != nil {
 		if err.Error() == "forbidden" {
 			return c.Status(403).JSON(utils.Response{Success: false, Message: "ไม่มีสิทธิ์แก้ไขข้อมูลนี้"})

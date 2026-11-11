@@ -9,7 +9,7 @@ import (
 	utils "dm_backend/src/controllers/record/community/view/utils"
 )
 
-// GET /record/community — ดูรายการที่ตัวเองบันทึก (community เท่านั้น)
+// GET /record/community — เห็นแค่ของตัวเอง (ทุก role เหมือนกัน)
 func GetRecord(c *fiber.Ctx) error {
 	claims := c.Locals("claims").(*authShared.DMClaims)
 
@@ -22,7 +22,12 @@ func GetRecord(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"success": false, "message": msg})
 	}
 
-	list, total, err := service.GetRecordByStaffID(claims.ID, q)
+	staffCID, err := service.GetStaffCID(claims.ID)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"success": false, "message": "ระบบขัดข้อง"})
+	}
+
+	list, total, err := service.GetRecordByStaffID(claims.ID, staffCID, q)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"success": false, "message": "ระบบขัดข้อง"})
 	}

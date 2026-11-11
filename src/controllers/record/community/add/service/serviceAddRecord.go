@@ -11,10 +11,10 @@ func GetStaffCID(staffID int64) (string, error) {
 	return cid, err
 }
 
-// ตรวจ CID ว่าอยู่ใน dm_staff ไหม
+// ตรวจ CID ว่าเป็นเจ้าหน้าที่ที่ยังใช้งานอยู่ไหม (staff ที่ถูกปิดใช้งาน = ย้ายเป็น patient แล้ว)
 func CIDExistsInStaff(cid string) (bool, error) {
 	var exists bool
-	err := conn.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM dm_staff WHERE cid=$1)`, cid).Scan(&exists)
+	err := conn.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM dm_staff WHERE cid=$1 AND is_active=true)`, cid).Scan(&exists)
 	return exists, err
 }
 
@@ -23,6 +23,26 @@ func CIDExistsInPatient(cid string) (bool, error) {
 	var exists bool
 	err := conn.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM dm_patient WHERE cid=$1)`, cid).Scan(&exists)
 	return exists, err
+}
+
+// ตรวจว่า patient (CID นี้) มี email ไหม — ถ้ามี email แสดงว่าลงทะเบียนแล้ว
+func PatientHasEmail(cid string) (bool, error) {
+	var hasEmail bool
+	err := conn.DB.QueryRow(
+		`SELECT EXISTS(SELECT 1 FROM dm_patient WHERE cid=$1 AND email IS NOT NULL AND email != '')`, cid,
+	).Scan(&hasEmail)
+	return hasEmail, err
+}
+
+// InsertPatientInfo สร้าง patient row พร้อมข้อมูล (email = NULL) สำหรับกรณีที่ staff บันทึกให้ก่อนลงทะเบียน
+func InsertPatientInfo(cid, firstName, lastName, gender, birthDate, phone string, age int) error {
+	_, err := conn.DB.Exec(
+		`INSERT INTO dm_patient (cid, first_name, last_name, gender, birth_date, age, phone)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7)
+		 ON CONFLICT (cid) DO NOTHING`,
+		cid, firstName, lastName, gender, birthDate, age, phone,
+	)
+	return err
 }
 
 func AddRecord(staffID int64, patientCID string, recorderType string, req utils.AddRecordRequest) (int64, error) {

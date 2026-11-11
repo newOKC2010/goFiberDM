@@ -108,3 +108,24 @@ func UpdateStaffStatus(id int64, isActive bool) (bool, error) {
 	rows, _ := result.RowsAffected()
 	return rows > 0, nil
 }
+
+// MigratePatientToStaff ปิด account patient เดิมที่ CID เดียวกัน (กรณี patient ย้ายมาเป็น staff)
+// เรียกตอน admin อนุมัติ staff — ลบ email + ปิดใช้งาน + ลบ token เพื่อไม่ให้ login เป็น patient ได้อีก
+func MigratePatientToStaff(staffID int64) error {
+	_, err := conn.DB.Exec(
+		`DELETE FROM dm_patient_token
+		 WHERE patient_id = (
+			SELECT p.id FROM dm_patient p
+			JOIN dm_staff s ON s.cid = p.cid
+			WHERE s.id = $1
+		 )`, staffID,
+	)
+	if err != nil {
+		return err
+	}
+	_, err = conn.DB.Exec(
+		`UPDATE dm_patient SET email=NULL, is_active=false, updated_at=NOW()
+		 WHERE cid = (SELECT cid FROM dm_staff WHERE id=$1 AND cid IS NOT NULL)`, staffID,
+	)
+	return err
+}

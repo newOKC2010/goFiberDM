@@ -7,10 +7,21 @@ import (
 	utils "dm_backend/src/controllers/record/community/view/utils"
 )
 
-func GetRecordByStaffID(staffID int64, q utils.GetRecordQuery) ([]utils.RecordItem, int, error) {
-	where := `WHERE r.staff_id=$1 AND r.deleted_at IS NULL`
-	args := []interface{}{staffID}
-	i := 2
+// GetStaffCID ดึง CID ของ staff (อาจเป็น NULL)
+func GetStaffCID(staffID int64) (string, error) {
+	var cid *string
+	err := conn.DB.QueryRow(`SELECT cid FROM dm_staff WHERE id=$1`, staffID).Scan(&cid)
+	if err != nil || cid == nil {
+		return "", err
+	}
+	return *cid, nil
+}
+
+// GetRecordByStaffID — เห็น record ที่ตัวเองบันทึก + ที่เคยลงเองสมัยเป็น patient (ทุก role)
+func GetRecordByStaffID(staffID int64, staffCID string, q utils.GetRecordQuery) ([]utils.RecordItem, int, error) {
+	where := `WHERE (r.staff_id=$1 OR (r.patient_cid=$2 AND r.staff_id IS NULL)) AND r.deleted_at IS NULL`
+	args := []interface{}{staffID, staffCID}
+	i := 3
 
 	if q.DateFrom != "" {
 		where += fmt.Sprintf(` AND r.recorded_at >= $%d::date`, i)

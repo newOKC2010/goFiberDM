@@ -12,17 +12,26 @@ Base URL: `http://localhost:8081`
 **Request**
 ```json
 {
+  "cid":        "1234567890123",
   "first_name": "สมชาย",
   "last_name":  "ใจดี",
   "gender":     "ชาย",
-  "email":      "patient@example.com",
-  "cid":        "1234567890123",
   "birth_date": "1990-01-15",
   "age":        35,
-  "phone":      "0812345678"
+  "phone":      "0812345678",
+  "email":      "patient@example.com"
 }
 ```
-> `cid`, `birth_date`, `age`, `phone` — optional
+> ทุก field **required** · `gender` ต้องเป็น `ชาย` หรือ `หญิง`
+
+**Logic ตรวจ CID**
+
+| กรณี | ผล |
+|------|----|
+| CID ซ้ำใน `dm_staff` (is_active=true) | ❌ 409 |
+| CID ซ้ำใน `dm_patient` และมี email แล้ว | ❌ 409 |
+| CID ซ้ำใน `dm_patient` แต่ email = NULL (staff เคยลงให้) | ✅ **UPDATE** ข้อมูลทั้งหมด |
+| CID ไม่มีในระบบ | ✅ **INSERT** ใหม่ |
 
 **Response**
 ```json
@@ -33,7 +42,8 @@ Base URL: `http://localhost:8081`
 ---
 
 ### POST `/register/staff`
-ลงทะเบียนเจ้าหน้าที่ (`is_active = false` รอ admin อนุมัติ) — หลัง register สำเร็จ จะส่ง alert แจ้ง hospital admin ทุกคนทั้ง email และ LINE หมอพร้อม (ถ้ามี CID)
+ลงทะเบียนเจ้าหน้าที่ (`is_active = false` รอ admin อนุมัติ)
+หลัง register สำเร็จ จะส่ง alert แจ้ง hospital admin ทุกคนทั้ง email และ LINE หมอพร้อม (ถ้ามี CID)
 
 **Request**
 ```json
@@ -47,6 +57,14 @@ Base URL: `http://localhost:8081`
 }
 ```
 > `cid` — optional · `facility_code = 11301` → role = `hospital`, อื่นๆ → `community`
+
+**Logic ตรวจ CID**
+
+| กรณี | ผล |
+|------|----|
+| CID ซ้ำใน `dm_staff` (is_active=true) | ❌ 409 |
+| CID ใน `dm_staff` (is_active=false) — staff เดิมสมัครกลับมา | ✅ **UPDATE** row เดิม รอ admin อนุมัติใหม่ |
+| CID ใน `dm_patient` เท่านั้น | ✅ INSERT ได้ (ย้ายสถานะ patient → staff) |
 
 **Response**
 ```json
@@ -91,7 +109,7 @@ Base URL: `http://localhost:8081`
   "role": "patient"
 }
 ```
-> `role` จะเป็น `patient` / `community` / `hospital`
+> `role` จะเป็น `patient` / `community` / `hospital` / `admin`
 
 **Error cases:** `400` · `401` OTP ไม่ถูกต้อง/หมดอายุ · `403` · `404`
 
@@ -118,12 +136,10 @@ Authorization: Bearer <token>
 
 ---
 
-## Record
+## Record — Patient
 
 ### POST `/record/patient`
 บันทึกข้อมูลน้ำตาล/ความดันตัวเอง — `patient` เท่านั้น
-
-**Header:** `Authorization: Bearer <patient_token>`
 
 **Request**
 ```json
@@ -133,59 +149,50 @@ Authorization: Bearer <token>
   "systolic":    130,
   "diastolic":   85,
   "pulse":       72,
-  "note":        "หลังอาหารเย็น",
-  "recorded_at": "2026-11-09T18:00:00"
+  "note":        "หลังอาหารเย็น"
 }
 ```
 > ต้องมีอย่างน้อย `blood_sugar` หรือ `systolic`+`diastolic`
 > `meal_timing` ต้องเป็น `before_meal` หรือ `after_meal`
-> `pulse`, `note`, `recorded_at` — optional (ถ้าไม่ส่ง `recorded_at` ใช้เวลาปัจจุบัน)
+> `pulse`, `note` — optional
 
 **Response**
 ```json
 { "success": true, "message": "บันทึกสำเร็จ", "id": 1 }
 ```
-**Error cases:** `400` ข้อมูลไม่ครบ/ไม่ถูกต้อง · `401` · `500`
+**Error cases:** `400` · `401` · `500`
 
 ---
 
 ### PATCH `/record/patient/:id`
-แก้ไขข้อมูลที่เคยบันทึก — `patient` เท่านั้น (แก้ไขได้เฉพาะของตัวเอง)
-
-**Header:** `Authorization: Bearer <patient_token>`
+แก้ไขข้อมูลที่เคยบันทึก — `patient` เท่านั้น (เฉพาะของตัวเอง)
 
 **Request** (ส่งเฉพาะ field ที่ต้องการแก้ไข)
 ```json
 {
   "blood_sugar": 115.0,
-  "meal_timing": "before_meal",
   "systolic":    125,
-  "diastolic":   80,
-  "pulse":       70,
-  "note":        "แก้ไขบันทึก",
-  "recorded_at": "2026-11-09T18:30:00"
+  "note":        "แก้ไขบันทึก"
 }
 ```
-> ต้องส่งอย่างน้อย 1 field
-
-**Response**
-```json
-{ "success": true, "message": "แก้ไขสำเร็จ" }
-```
-**Error cases:** `400` ไม่มีข้อมูล/ไม่ถูกต้อง · `403` ไม่มีสิทธิ์ (record ไม่ใช่ของตัวเอง) · `404` ไม่พบ record · `500`
+**Response:** `{ "success": true, "message": "แก้ไขสำเร็จ" }`
+**Error cases:** `400` · `403` ไม่มีสิทธิ์ · `404` ไม่พบ · `500`
 
 ---
 
 ### GET `/record/patient`
 ดูประวัติการบันทึกน้ำตาล/ความดันของตัวเอง — `patient` เท่านั้น
-
-**Header:** `Authorization: Bearer <patient_token>`
+(เห็นทุก record ที่มี `patient_cid` = CID ตัวเอง ไม่ว่าใครจะบันทึก)
 
 **Query Params**
 | param | default | คำอธิบาย |
 |-------|---------|----------|
-| `page` | 1 | หน้าที่ต้องการ |
+| `page` | 1 | หน้า |
 | `limit` | 10 | จำนวนต่อหน้า |
+| `date_from` | - | วันเริ่ม (YYYY-MM-DD) |
+| `date_to` | - | วันสิ้นสุด (YYYY-MM-DD) |
+| `time_from` | - | เวลาเริ่ม (HH:MM) |
+| `time_to` | - | เวลาสิ้นสุด (HH:MM) |
 
 **Response**
 ```json
@@ -208,49 +215,132 @@ Authorization: Bearer <token>
   "total": 5
 }
 ```
-> `blood_sugar`, `meal_timing`, `systolic`, `diastolic`, `pulse`, `note` — อาจเป็น null ถ้าไม่ได้บันทึก
-
-**Error cases:** `401` · `403`
+**Error cases:** `400` date_from > date_to · `401` · `403`
 
 ---
 
-## Record — Community
+## Record — Community / Hospital / Admin
 
-### POST `/record/community`
-บันทึกข้อมูลน้ำตาล/ความดันให้ผู้ป่วย — `community` เท่านั้น
+> `community`, `hospital`, `admin` ใช้ route เดียวกัน
 
-**Header:** `Authorization: Bearer <community_token>`
+### GET `/record/community/check-cid?cid=...`
+ตรวจสอบ CID **ก่อนลงทะเบียนให้คนไข้** ว่าสามารถดำเนินการได้หรือไม่
 
-**Request**
+| กรณี | Status | ข้อความ |
+|------|--------|---------|
+| CID ไม่ครบ 13 หลัก | 400 | "เลขบัตรประชาชนต้องมี 13 หลัก" |
+| CID อยู่ใน `dm_staff` (is_active=true) | 400 | "ไม่สามารถลงข้อมูลให้คนนี้ได้ เนื่องจากเป็นเจ้าหน้าที่" |
+| CID ไม่มีใน `dm_patient` | 404 | "คนไข้คนนี้ยังไม่ถูกลงทะเบียน กรุณาลงทะเบียนให้คนไข้ก่อน" |
+| CID ใน `dm_patient` และ email = NULL | 400 | "คนไข้มีการลงทะเบียนแล้ว สามารถเพิ่มข้อมูลได้เลย" |
+| CID ใน `dm_patient` และมี email | 400 | "ไม่สามารถลงข้อมูลให้คนนี้ได้ เนื่องจากเจ้าตัวสามารถลงเองได้" |
+
+**Response เมื่อพบแต่ยังไม่มี email (ลงทะเบียนให้ได้):**
 ```json
 {
-  "patient_id":  2,
-  "blood_sugar": 120.5,
-  "meal_timing": "after_meal",
-  "systolic":    130,
-  "diastolic":   85,
-  "pulse":       72,
-  "note":        "",
-  "recorded_at": "2026-11-09T18:00:00"
+  "success": true,
+  "message": "พบข้อมูลคนไข้",
+  "patient": {
+    "cid": "1234567890123",
+    "first_name": "สมชาย",
+    "last_name": "ใจดี",
+    "gender": "ชาย",
+    "birth_date": "1990-01-01",
+    "age": 36,
+    "phone": "0812345678"
+  }
 }
 ```
-> `patient_id` — required · ต้องมี blood_sugar หรือ systolic+diastolic อย่างน้อยหนึ่งอย่าง
+
+---
+
+### POST `/record/community`
+บันทึกข้อมูลน้ำตาล/ความดัน — `community` / `hospital` / `admin`
+
+**Request — บันทึกของตัวเอง (ไม่ส่ง cid)**
+```json
+{
+  "blood_sugar": 120.5,
+  "meal_timing": "after_meal",
+  "systolic": 130,
+  "diastolic": 85,
+  "pulse": 72,
+  "note": ""
+}
+```
+
+**Request — บันทึกให้ผู้ป่วยที่มีใน dm_patient แล้ว (email = NULL)**
+```json
+{
+  "cid": "1234567890123",
+  "blood_sugar": 120.5,
+  "systolic": 130,
+  "diastolic": 85
+}
+```
+
+**Request — บันทึกให้ผู้ป่วยใหม่ (ยังไม่มีใน dm_patient)**
+```json
+{
+  "cid":        "1234567890123",
+  "first_name": "สมชาย",
+  "last_name":  "ใจดี",
+  "gender":     "ชาย",
+  "birth_date": "1990-01-01",
+  "age":        36,
+  "phone":      "0812345678",
+  "blood_sugar": 120.5,
+  "systolic":    130,
+  "diastolic":   85
+}
+```
+> กรณีผู้ป่วยใหม่ → ระบบสร้าง `dm_patient` (email=NULL) ให้อัตโนมัติ
+
+**Logic ตรวจ CID (กรณีส่ง cid)**
+
+| กรณี | ผล |
+|------|----|
+| CID ใน `dm_staff` (is_active=true) | ❌ 400 "เป็นเจ้าหน้าที่" |
+| CID ใน `dm_patient` และมี email | ❌ 400 "เจ้าตัวลงเองได้" |
+| CID ใน `dm_patient` แต่ email = NULL | ✅ บันทึกได้เลย |
+| CID ไม่มีในระบบ | ✅ ต้องส่ง patient info ครบ → สร้าง dm_patient ให้ |
 
 **Response:** `{ "success": true, "message": "บันทึกสำเร็จ", "id": 1 }`
-**Error cases:** `400` · `404` ไม่พบผู้ป่วย · `500`
+**Error cases:** `400` · `401` · `403` · `500`
 
 ---
 
 ### GET `/record/community`
-ดูรายการที่ตัวเองบันทึก — `community` เท่านั้น
+ดูรายการที่เกี่ยวข้องกับตัวเอง — `community` / `hospital` / `admin`
 
-**Query Params:** `page` (default 1), `limit` (default 10)
+**สิทธิ์การมองเห็น**
+
+| Role | เห็นอะไร |
+|------|---------|
+| community / hospital | ที่ตัวเองบันทึก + ที่เคยลงเองสมัยเป็น patient (staff_id IS NULL + patient_cid = CID ตัวเอง) |
+| admin | **ทุก record** ในระบบ |
+
+**Query Params:** เหมือน `/record/patient`
 
 **Response**
 ```json
 {
-  "success": true, "message": "ดึงข้อมูลสำเร็จ",
-  "data": [{ "id": 1, "patient_id": 2, "patient_name": "สมชาย ใจดี", "recorded_at": "...", "..." : "..." }],
+  "success": true,
+  "message": "ดึงข้อมูลสำเร็จ",
+  "data": [
+    {
+      "id": 1,
+      "patient_cid":  "1234567890123",
+      "patient_name": "สมชาย ใจดี",
+      "recorded_at":  "2026-11-09T10:00:00+07:00",
+      "blood_sugar":  120.5,
+      "meal_timing":  "after_meal",
+      "systolic":     130,
+      "diastolic":    85,
+      "pulse":        72,
+      "recorder_type":"community",
+      "note":         ""
+    }
+  ],
   "total": 5
 }
 ```
@@ -258,7 +348,15 @@ Authorization: Bearer <token>
 ---
 
 ### PATCH `/record/community/:id`
-แก้ไขข้อมูลที่ตัวเองบันทึก — `community` เท่านั้น
+แก้ไขข้อมูล — `community` / `hospital` / `admin`
+
+**สิทธิ์แก้ไข**
+
+| Record | แก้ได้? |
+|--------|--------|
+| ที่ตัวเองบันทึก (staff_id = ตัวเอง) | ✅ |
+| ที่เคยลงเองสมัยเป็น patient (staff_id IS NULL + patient_cid = CID ตัวเอง) | ✅ |
+| ของคนอื่น | ❌ 403 |
 
 **Request:** ส่งเฉพาะ field ที่แก้ไข (เหมือน PATCH patient)
 **Response:** `{ "success": true, "message": "แก้ไขสำเร็จ" }`
@@ -266,17 +364,15 @@ Authorization: Bearer <token>
 
 ---
 
-## Admin (role=`admin` เท่านั้น)
+## Admin
 
 ### GET `/admin/staff/pending`
-รายชื่อเจ้าหน้าที่ที่รออนุมัติ (`is_active = false`) แบบ pagination
-
-**Header:** `Authorization: Bearer <admin_token>`
+รายชื่อเจ้าหน้าที่ที่รออนุมัติ (`is_active = false`) — `admin` เท่านั้น
 
 **Query Params**
 | param | default | คำอธิบาย |
 |-------|---------|----------|
-| `page` | 1 | หน้าที่ต้องการ |
+| `page` | 1 | หน้า |
 | `limit` | 10 | จำนวนต่อหน้า |
 | `search` | - | ค้นหาจากชื่อ / email / สถานพยาบาล |
 
@@ -293,34 +389,54 @@ Authorization: Bearer <token>
 ---
 
 ### PATCH `/admin/staff/:id/status`
-อนุมัติ/ปฏิเสธบัญชีเจ้าหน้าที่ — ถ้าอนุมัติ (`is_active: true`) จะส่ง alert แจ้งเตือนไปยัง staff ทั้ง email และ LINE หมอพร้อม (ถ้ามี CID)
+อนุมัติ/ปฏิเสธบัญชีเจ้าหน้าที่ — `admin` เท่านั้น
 
-**Header:** `Authorization: Bearer <admin_token>`
+ถ้าอนุมัติ (`is_active: true`) จะ:
+1. ส่ง alert แจ้ง staff ทั้ง email และ LINE หมอพร้อม (ถ้ามี CID)
+2. **migrate อัตโนมัติ**: ถ้า staff คนนี้เคยเป็น patient (CID ตรงกัน) → ปิด account patient เดิม (email=NULL, is_active=false, ลบ token)
 
 **Request**
 ```json
 { "is_active": true }
 ```
-**Response**
-```json
-{ "success": true, "message": "อนุมัติบัญชีเรียบร้อย" }
-```
-**Error cases:** `400` id ไม่ถูกต้อง · `404` ไม่พบเจ้าหน้าที่ · `500`
+**Response:** `{ "success": true, "message": "อนุมัติบัญชีเรียบร้อย" }`
+**Error cases:** `400` · `404` · `500`
 
 ---
 
-## JWT Claims
+## การย้ายบทบาท Patient ↔ Staff
 
-```json
-{ "id": 1, "email": "user@example.com", "role": "patient" }
-```
+### Patient → Staff
 
-| role | กลุ่ม | สิทธิ์ |
-|------|-------|--------|
-| `patient` | ผู้ป่วย | เพิ่ม/แก้ไขข้อมูลตัวเอง · ดูได้แค่ข้อมูลตัวเอง |
-| `community` | เจ้าหน้าที่ชุมชน | เพิ่ม/แก้ไขข้อมูลตัวเอง · เพิ่มข้อมูล patient ได้ · ดูได้แค่ข้อมูลตัวเองและที่ตัวเองลงไว้ |
-| `hospital` | เจ้าหน้าที่ รพ. | ทุกอย่างของ community + dashboard ภาพรวม + ลบข้อมูลได้ทุกคน (soft delete) |
-| `admin` | ผู้ดูแลระบบ | ทุกอย่างของทุก role + ปลด/เปิด active + รับ alert เมื่อมีเจ้าหน้าที่ลงทะเบียน (ตั้งค่าใน DB เท่านั้น) |
+| ขั้นตอน | รายละเอียด |
+|---------|-----------|
+| สมัคร staff | ใช้ CID เดิมได้ — email ตัวเองซ้ำได้ |
+| ระหว่างรออนุมัติ | account patient ยังใช้งานได้ปกติ |
+| **admin อนุมัติ** | ปิด account patient อัตโนมัติ: email=NULL, is_active=false, ลบ token |
+| ประวัติ record | ยังอยู่ครบ (ผูกด้วย CID) · เห็นได้ในหน้า community view |
+
+### Staff → Patient
+
+| ขั้นตอน | รายละเอียด |
+|---------|-----------|
+| admin ปิด staff ก่อน | set `is_active=false` |
+| สมัคร patient | ใช้ CID เดิมได้ |
+| staff ที่ยัง active | ❌ ไม่สามารถสมัครเป็น patient ได้ |
+
+### Staff กลับมาเป็น Staff อีกครั้ง
+
+- CID ใน `dm_staff` (is_active=false) → สมัคร staff ได้ → **UPDATE row เดิม** รอ admin อนุมัติใหม่
+
+---
+
+## สิทธิ์ตาม Role
+
+| Role | สิทธิ์ |
+|------|--------|
+| `patient` | เพิ่ม/แก้ไข/ดูข้อมูลตัวเอง |
+| `community` | เพิ่ม/แก้ไข/ดูข้อมูลตัวเอง + ลงข้อมูลให้ผู้ป่วย (ที่ยังไม่มี email) |
+| `hospital` | ทุกอย่างของ community + ดู dashboard |
+| `admin` | ทุกอย่าง + อนุมัติ/ปิด staff + ดูทุก record + soft-delete record + รับ alert เมื่อมี staff ลงทะเบียน |
 
 ---
 
@@ -328,11 +444,11 @@ Authorization: Bearer <token>
 
 | ตาราง | ใช้เก็บ |
 |-------|---------|
-| `dm_patient` | ข้อมูลผู้ป่วย (email UNIQUE, otp) |
+| `dm_patient` | ข้อมูลผู้ป่วย · `email` เป็น NULL ได้ (staff ลงทะเบียนให้ก่อนสมัคร) |
 | `dm_patient_token` | JWT token ผู้ป่วย |
-| `dm_staff` | เจ้าหน้าที่ community/hospital (email UNIQUE, otp) |
+| `dm_staff` | เจ้าหน้าที่ community/hospital/admin · `is_active=false` รอ admin อนุมัติ |
 | `dm_staff_token` | JWT token เจ้าหน้าที่ |
-| `dm_record` | บันทึกน้ำตาล/ความดัน (ยังไม่เปิดใช้) |
+| `dm_record` | บันทึกน้ำตาล/ความดัน · `patient_cid` คือ CID ผู้ถูกบันทึก · soft delete ด้วย `deleted_at` |
 
 ---
 
@@ -347,14 +463,19 @@ Authorization: Bearer <token>
 | 2026-11-05 | เพิ่ม `POST /register/patient` · ตัด `hn` เพิ่ม `phone`, `age` |
 | 2026-11-05 | เพิ่ม `POST /register/staff` · `dm_staff.is_active` default = `false` |
 | 2026-11-05 | เพิ่ม `GET /admin/staff/pending` + `PATCH /admin/staff/:id/status` |
-| 2026-11-09 | รวม auth เป็น route เดียว: `/auth/request-otp`, `/auth/verify-otp` (ค้นหา email อัตโนมัติ) |
+| 2026-11-09 | รวม auth เป็น route เดียว: `/auth/request-otp`, `/auth/verify-otp` |
 | 2026-11-09 | `POST /register/staff` — ส่ง alert แจ้ง hospital admin ทุกคนหลัง register |
 | 2026-11-09 | `PATCH /admin/staff/:id/status` — ส่ง alert แจ้ง staff หลังได้รับอนุมัติ |
-| 2026-11-09 | เพิ่ม role `admin` แยกจาก `hospital` — admin เท่านั้นที่รับ alert และอนุมัติ staff |
-| 2026-11-09 | เพิ่ม `GET /record/patient` — ดูประวัติน้ำตาล/ความดันตัวเอง (patient) แบบ pagination |
-| 2026-11-09 | เพิ่ม `POST /record/patient` — บันทึกข้อมูลน้ำตาล/ความดันตัวเอง (patient) |
-| 2026-11-09 | เพิ่ม `GET/POST/PATCH /record/community` — community บันทึก/ดู/แก้ไขข้อมูลผู้ป่วย |
-| 2026-11-09 | `dm_patient.cid` เปลี่ยนเป็น NOT NULL (บังคับกรอก CID ตอน register) |
+| 2026-11-09 | เพิ่ม role `admin` แยกจาก `hospital` |
+| 2026-11-09 | เพิ่ม `GET/POST/PATCH /record/patient` และ `GET/POST/PATCH /record/community` |
 | 2026-11-09 | `dm_record` เปลี่ยน `patient_id FK` → `patient_cid VARCHAR(13)` |
-| 2026-11-09 | community/hospital/admin บันทึกของตัวเอง (ไม่ส่ง cid) หรือให้คนอื่น (ส่ง cid) พร้อม CID validation |
-| 2026-11-09 | เพิ่ม `PATCH /record/patient/:id` — แก้ไขข้อมูล (patient, เฉพาะของตัวเอง) |
+| 2026-11-11 | `dm_patient.email` เปลี่ยนเป็น nullable — รองรับการลงทะเบียนโดย staff ก่อน |
+| 2026-11-11 | `POST /register/patient` — ถ้า CID มีแล้วแต่ email=NULL → UPDATE แทน INSERT |
+| 2026-11-11 | `POST /register/staff` — ถ้า CID ใน dm_staff (inactive) → UPDATE row เดิม รอ admin อนุมัติใหม่ |
+| 2026-11-11 | `POST /record/community` — ตรวจ CID ใหม่: ถ้า patient มี email → reject, email=NULL → ลงได้, ไม่มีในระบบ → ต้องส่ง patient info ครบ |
+| 2026-11-11 | `GET /record/community/check-cid` — ตรวจสอบ CID ก่อนลงทะเบียนให้คนไข้ |
+| 2026-11-11 | `GET /record/community` — community/hospital เห็น record ตัวเอง + สมัยเป็น patient, admin เห็นทั้งหมด |
+| 2026-11-11 | `PATCH /record/community/:id` — แก้ได้ทั้งที่บันทึกเอง + สมัยเป็น patient |
+| 2026-11-11 | `PATCH /admin/staff/:id/status` — migrate อัตโนมัติ: ปิด account patient เดิมตอน patient→staff ได้รับอนุมัติ |
+| 2026-11-11 | Register: ตรวจ email/CID ซ้ำข้ามตาราง dm_patient ↔ dm_staff ทุก case |
+| 2026-11-11 | รองรับการย้ายบทบาท patient ↔ staff โดยประวัติ record ไม่หาย (ผูกด้วย CID) |
