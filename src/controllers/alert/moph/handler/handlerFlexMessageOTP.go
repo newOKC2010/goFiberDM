@@ -4,12 +4,15 @@ import (
 	"fmt"
 	"time"
 
+	authShared "dm_backend/src/controllers/auth/shared"
 	mophAlertUtils "dm_backend/src/controllers/alert/moph/utils"
+	loadEnv "dm_backend/src/loadenv"
 )
 
 func CreateOTPFlexMessage(otpCode, fullName string) mophAlertUtils.FlexMessage {
 	loc, _ := time.LoadLocation("Asia/Bangkok")
 	currentTime := time.Now().In(loc).Format("02/01/2006 15:04:05")
+	expiresText := authShared.FormatExpiryText(authShared.GetExpiresInSeconds(loadEnv.LoadOTPExpiresIn(), 300))
 	return mophAlertUtils.FlexMessage{
 		Type:    "flex",
 		AltText: "รหัส OTP สำหรับระบบ DM",
@@ -63,7 +66,7 @@ func CreateOTPFlexMessage(otpCode, fullName string) mophAlertUtils.FlexMessage {
 					},
 					mophAlertUtils.FlexText{
 						Type:   "text",
-						Text:   fmt.Sprintf("⏱️ รหัสนี้มีอายุ 5 นาที\n🕐 ส่งเมื่อ: %s", currentTime),
+						Text:   fmt.Sprintf("⏱️ รหัสนี้มีอายุ %s\n🕐 ส่งเมื่อ: %s", expiresText, currentTime),
 						Size:   "xs",
 						Color:  "#FF5551",
 						Margin: "md",

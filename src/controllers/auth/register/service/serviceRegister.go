@@ -3,15 +3,21 @@ package registerService
 import (
 	"database/sql"
 	"strings"
+	"time"
 
+	authShared "dm_backend/src/controllers/auth/shared"
 	utils "dm_backend/src/controllers/auth/register/utils"
 	conn "dm_backend/src/database"
+	loadEnv "dm_backend/src/loadenv"
 )
 
 // CIDRow ข้อมูล row ที่มี cid อยู่แล้ว
 type CIDRow struct {
-	ID    int64
-	Email *string
+	ID           int64
+	Email        *string
+	BirthDate    *time.Time
+	OtpCode      *string
+	OtpExpiresAt *time.Time
 }
 
 // AdminRecipient ผู้รับแจ้งเตือน (role=admin)
@@ -28,21 +34,12 @@ func EmailExists(email string) (bool, error) {
 	return exists, err
 }
 
-// PhoneExists — เบอร์โทรซ้ำกับ user อื่นหรือไม่ (excludeID = row ตัวเองตอน update)
-func PhoneExists(phone string, excludeID int64) (bool, error) {
-	var exists bool
-	err := conn.DB.QueryRow(
-		`SELECT EXISTS(SELECT 1 FROM dm_user WHERE phone=$1 AND id != $2)`, phone, excludeID,
-	).Scan(&exists)
-	return exists, err
-}
-
 // FindByCID คืน row ที่มี cid หรือ nil ถ้าไม่มี
 func FindByCID(cid string) (*CIDRow, error) {
 	var row CIDRow
 	err := conn.DB.QueryRow(
-		`SELECT id, email FROM dm_user WHERE cid=$1`, cid,
-	).Scan(&row.ID, &row.Email)
+		`SELECT id, email, birth_date, otp_code, otp_expires_at FROM dm_user WHERE cid=$1`, cid,
+	).Scan(&row.ID, &row.Email, &row.BirthDate, &row.OtpCode, &row.OtpExpiresAt)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -50,6 +47,17 @@ func FindByCID(cid string) (*CIDRow, error) {
 		return nil, err
 	}
 	return &row, nil
+}
+
+// SaveOTPByID บันทึก OTP ลง row (ใช้ตอน claim บัญชี — row ยังไม่มี email)
+func SaveOTPByID(id int64, otpCode string) error {
+	sec := authShared.GetExpiresInSeconds(loadEnv.LoadOTPExpiresIn(), 300)
+	expiresAt := time.Now().Add(time.Duration(sec) * time.Second)
+	_, err := conn.DB.Exec(
+		`UPDATE dm_user SET otp_code=$1, otp_expires_at=$2, updated_at=NOW() WHERE id=$3`,
+		otpCode, expiresAt, id,
+	)
+	return err
 }
 
 func nullEmail(email string) sql.NullString {

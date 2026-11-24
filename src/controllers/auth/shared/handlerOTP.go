@@ -2,6 +2,7 @@ package authShared
 
 import (
 	"crypto/rand"
+	"fmt"
 	"math/big"
 	"strconv"
 	"strings"
@@ -43,5 +44,17 @@ func GetExpiresInSeconds(expiresIn string, defaultSeconds int) int {
 		return value * 86400
 	default:
 		return defaultSeconds
+	}
+}
+
+// FormatExpiryText แปลงวินาทีเป็นข้อความไทย เช่น "2 นาที" / "1 ชั่วโมง" / "30 วินาที"
+func FormatExpiryText(sec int) string {
+	switch {
+	case sec%3600 == 0:
+		return fmt.Sprintf("%d ชั่วโมง", sec/3600)
+	case sec%60 == 0:
+		return fmt.Sprintf("%d นาที", sec/60)
+	default:
+		return fmt.Sprintf("%d วินาที", sec)
 	}
 }

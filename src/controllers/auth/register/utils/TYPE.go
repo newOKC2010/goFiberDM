@@ -9,9 +9,11 @@ type RegisterRequest struct {
 	Phone         string `json:"phone"`          // required
 	Email         string `json:"email"`          // optional — ไม่กรอก = login ไม่ได้
 	Role          string `json:"role"`           // required: 'patient' | 'staff'
+	OTP           string `json:"otp"`            // optional — ใส่เฉพาะตอน verify ขั้นที่ 2 (claim บัญชี)
 }
 
 type Response struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
+	Success    bool   `json:"success"`
+	Message    string `json:"message"`
+	RequireOTP bool   `json:"require_otp,omitempty"` // true = ต้อง verify OTP ต่อ (claim บัญชี)
 }

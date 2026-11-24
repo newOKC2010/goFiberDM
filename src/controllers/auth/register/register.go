@@ -3,6 +3,7 @@ package register
 import (
 	"log"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -11,6 +12,7 @@ import (
 	handler "dm_backend/src/controllers/auth/register/handler"
 	service "dm_backend/src/controllers/auth/register/service"
 	utils "dm_backend/src/controllers/auth/register/utils"
+	authShared "dm_backend/src/controllers/auth/shared"
 )
 
 func Register(c *fiber.Ctx) error {
@@ -66,23 +68,41 @@ func Register(c *fiber.Ctx) error {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 	}
 
-	// เบอร์โทรซ้ำกับ user อื่น → reject (ยกเว้น row ตัวเองตอน update)
-	var excludeID int64
-	if row != nil {
-		excludeID = row.ID
-	}
-	if exists, err := service.PhoneExists(req.Phone, excludeID); err != nil {
-		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
-	} else if exists {
-		return c.Status(409).JSON(utils.Response{Success: false, Message: "เบอร์โทรนี้ถูกใช้งานแล้ว"})
-	}
-
 	if row != nil {
 		// cid มีอยู่และมี email แล้ว → ซ้ำทั้งคู่ reject
 		if row.Email != nil && *row.Email != "" {
 			return c.Status(409).JSON(utils.Response{Success: false, Message: "เลขบัตรประชาชนนี้ถูกใช้งานแล้ว"})
 		}
-		// cid ซ้ำอย่างเดียว แต่ email ว่าง → update email ที่ row นั้น
+		// cid ซ้ำ + email ว่าง (staff เคยลงให้) → เช็ค identity ด้วย birth_date ก่อน claim
+		var bd string
+		if row.BirthDate != nil {
+			bd = row.BirthDate.Format("2006-01-02")
+		}
+		if bd != req.BirthDate {
+			return c.Status(400).JSON(utils.Response{Success: false, Message: "ข้อมูลไม่ตรงกับที่มีในระบบ กรุณาติดต่อเจ้าหน้าที่"})
+		}
+
+		// claim + ใส่ email → ต้องยืนยัน OTP ก่อน (ส่ง form เดิม + otp)
+		if req.Email != "" {
+			if req.OTP == "" {
+				otp, err := authShared.GenerateOTP()
+				if err != nil {
+					return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+				}
+				if err := service.SaveOTPByID(row.ID, otp); err != nil {
+					return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
+				}
+				fullName := req.FirstName + " " + req.LastName
+				go emailAlert.SendRegisterOTPEmail(req.Email, otp, fullName)
+				go mophAlert.SendMophOTP(req.CID, otp, fullName)
+				return c.JSON(utils.Response{Success: true, RequireOTP: true, Message: "ส่งรหัส OTP ไปยัง email แล้ว กรุณายืนยัน"})
+			}
+			if row.OtpCode == nil || *row.OtpCode != req.OTP ||
+				row.OtpExpiresAt == nil || time.Now().After(*row.OtpExpiresAt) {
+				return c.Status(401).JSON(utils.Response{Success: false, Message: "รหัส OTP ไม่ถูกต้องหรือหมดอายุ"})
+			}
+		}
+
 		if err := service.UpdateUser(row.ID, req, isActive); err != nil {
 			return c.Status(500).JSON(utils.Response{Success: false, Message: "ลงทะเบียนไม่สำเร็จ"})
 		}

@@ -3,11 +3,15 @@ package handlerEmailAlert
 import (
 	"fmt"
 	"time"
+
+	authShared "dm_backend/src/controllers/auth/shared"
+	loadEnv "dm_backend/src/loadenv"
 )
 
-func CreateOTPEmailHTML(otpCode, fullName string) string {
+func CreateOTPEmailHTML(otpCode, fullName, purpose string) string {
 	loc, _ := time.LoadLocation("Asia/Bangkok")
 	currentTime := time.Now().In(loc).Format("02/01/2006 15:04:05")
+	expiresText := authShared.FormatExpiryText(authShared.GetExpiresInSeconds(loadEnv.LoadOTPExpiresIn(), 300))
 	return fmt.Sprintf(`
 <!DOCTYPE html>
 <html>
@@ -19,12 +23,13 @@ func CreateOTPEmailHTML(otpCode, fullName string) string {
   </div>
   <div style="padding:40px 30px;">
     <p style="color:#333;">สวัสดีคุณ <strong>%s</strong></p>
+    <p style="color:#555;font-size:14px;">%s</p>
     <div style="background:#f1fff4;border:2px dashed #6ee778;border-radius:8px;padding:30px;text-align:center;margin:30px 0;">
       <p style="margin:0 0 10px;color:#888;font-size:12px;">รหัส OTP ของคุณ</p>
       <div style="font-size:36px;font-weight:bold;color:#2e7d32;letter-spacing:8px;">%s</div>
     </div>
     <div style="background:#fff3cd;border-left:4px solid #ffc107;padding:15px;border-radius:4px;">
-      <p style="margin:0;color:#856404;font-size:13px;">⏱️ <strong>รหัสนี้มีอายุ 5 นาที</strong><br>🕐 ส่งเมื่อ: <strong>%s</strong></p>
+      <p style="margin:0;color:#856404;font-size:13px;">⏱️ <strong>รหัสนี้มีอายุ %s</strong><br>🕐 ส่งเมื่อ: <strong>%s</strong></p>
     </div>
   </div>
   <div style="background:#f8f9fa;padding:20px;text-align:center;border-top:1px solid #e9ecef;">
@@ -33,5 +38,5 @@ func CreateOTPEmailHTML(otpCode, fullName string) string {
 </div>
 </body>
 </html>
-`, fullName, otpCode, currentTime)
+`, fullName, purpose, otpCode, expiresText, currentTime)
 }

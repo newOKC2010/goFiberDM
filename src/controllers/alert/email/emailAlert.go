@@ -31,7 +31,16 @@ func SendEmailSMTP(to, subject, body string) error {
 
 func SendOTPEmail(to, otpCode, fullName string) error {
 	subject := "รหัส OTP สำหรับระบบติดตามเบาหวาน DM"
-	body := handlerEmailAlert.CreateOTPEmailHTML(otpCode, fullName)
+	body := handlerEmailAlert.CreateOTPEmailHTML(otpCode, fullName,
+		"รหัส OTP นี้สำหรับยืนยันการเข้าสู่ระบบของคุณ")
+	return SendEmailSMTP(to, subject, body)
+}
+
+// SendRegisterOTPEmail — OTP สำหรับยืนยัน claim บัญชีที่ staff ลงทะเบียนให้
+func SendRegisterOTPEmail(to, otpCode, fullName string) error {
+	subject := "รหัส OTP สำหรับยืนยันการลงทะเบียน — ระบบติดตามเบาหวาน DM"
+	body := handlerEmailAlert.CreateOTPEmailHTML(otpCode, fullName,
+		"มีเจ้าหน้าที่ลงทะเบียนข้อมูลให้คุณแล้ว กรุณานำรหัส OTP นี้ไปยืนยันการลงทะเบียนภายในเวลาที่กำหนด")
 	return SendEmailSMTP(to, subject, body)
 }
 
