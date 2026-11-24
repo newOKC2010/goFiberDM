@@ -2,20 +2,23 @@ package handlerEmailAlert
 
 import "fmt"
 
-// แจ้ง admin เมื่อมีเจ้าหน้าที่ลงทะเบียนใหม่
-func CreateStaffRegisterEmailHTML(staffName, facilityName, role string) string {
-	roleLabel := "เจ้าหน้าที่"
-	if role == "admin" {
-		roleLabel = "ผู้ดูแลระบบ"
+// แจ้ง admin เมื่อมีผู้ใช้ลงทะเบียนใหม่
+func CreateUserRegisterEmailHTML(fullName, role string) string {
+	roleLabel := "ผู้ป่วย"
+	note := "บัญชีใช้งานได้ทันที"
+	noteColor := "#6b7280"
+	if role == "staff" {
+		roleLabel = "เจ้าหน้าที่"
+		note = "กรุณาเข้าสู่ระบบเพื่ออนุมัติบัญชี"
+		noteColor = "#dc2626"
 	}
 	return fmt.Sprintf(`
 <div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px">
-  <h2 style="color:#1d4ed8;margin:0 0 16px">แจ้งเตือน: มีเจ้าหน้าที่ลงทะเบียนใหม่</h2>
+  <h2 style="color:#1d4ed8;margin:0 0 16px">แจ้งเตือน: มีผู้ใช้ลงทะเบียนใหม่</h2>
   <p><b>ชื่อ:</b> %s</p>
-  <p><b>สถานพยาบาล:</b> %s</p>
   <p><b>ประเภท:</b> %s</p>
-  <p style="color:#6b7280;font-size:13px">กรุณาเข้าสู่ระบบเพื่ออนุมัติบัญชีดังกล่าว</p>
-</div>`, staffName, facilityName, roleLabel)
+  <p style="color:%s;font-size:13px">%s</p>
+</div>`, fullName, roleLabel, noteColor, note)
 }
 
 // แจ้ง staff+admin เมื่อค่าเกินเกณฑ์

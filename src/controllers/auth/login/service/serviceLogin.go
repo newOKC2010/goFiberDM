@@ -1,6 +1,7 @@
 package loginService
 
 import (
+	"database/sql"
 	"time"
 
 	authShared "dm_backend/src/controllers/auth/shared"
@@ -22,13 +23,15 @@ type AccountInfo struct {
 
 func FindByEmail(email string) (*AccountInfo, error) {
 	var a AccountInfo
+	var role sql.NullString
 	err := conn.DB.QueryRow(
 		`SELECT id, cid, email, first_name, last_name, role, is_active, otp_code, otp_expires_at
 		 FROM dm_user WHERE LOWER(email)=LOWER($1)`, email,
-	).Scan(&a.ID, &a.CID, &a.Email, &a.FirstName, &a.LastName, &a.Role, &a.IsActive, &a.OtpCode, &a.OtpExpiresAt)
+	).Scan(&a.ID, &a.CID, &a.Email, &a.FirstName, &a.LastName, &role, &a.IsActive, &a.OtpCode, &a.OtpExpiresAt)
 	if err != nil {
 		return nil, err
 	}
+	a.Role = role.String // NULL → "" (login ได้แต่เข้าถึง route ไม่ได้จนกว่ามี role)
 	return &a, nil
 }
 

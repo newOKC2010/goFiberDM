@@ -10,14 +10,14 @@ func CreateTables(db *sql.DB) error {
 	-- Table: dm_user (ผู้ใช้ทุก role: patient | staff | admin)
 	CREATE TABLE IF NOT EXISTS dm_user (
 		id             BIGSERIAL PRIMARY KEY,
-		cid            VARCHAR(13) UNIQUE NOT NULL,
+		cid            VARCHAR(13) NOT NULL,
 		first_name     VARCHAR(100) NOT NULL,
 		last_name      VARCHAR(100) NOT NULL,
 		gender         VARCHAR(10),
 		birth_date     DATE,
 		phone          VARCHAR(20),
-		email          VARCHAR(255) UNIQUE,                 -- NULL = staff ลงทะเบียนให้ ยังไม่สมัครเอง
-		role           VARCHAR(10) NOT NULL DEFAULT 'patient' CHECK (role IN ('patient','staff','admin')),
+		email          VARCHAR(255),                        -- NULL = staff ลงทะเบียนให้ ยังไม่สมัครเอง
+		role           VARCHAR(10) DEFAULT 'patient',        -- NULL = ยังไม่มี role / เพิ่ม role ใหม่ได้อิสระ
 		is_active      BOOLEAN NOT NULL DEFAULT TRUE,
 		otp_code       VARCHAR(10),
 		otp_expires_at TIMESTAMPTZ,
@@ -49,7 +49,17 @@ func CreateTables(db *sql.DB) error {
 		deleted_by  BIGINT REFERENCES dm_user(id)
 	);
 
+	-- ปรับ column ให้ตารางที่สร้างไว้ก่อนหน้า
+	ALTER TABLE dm_user DROP COLUMN IF EXISTS requested_role;
+	ALTER TABLE dm_user ALTER COLUMN role DROP NOT NULL;
+	ALTER TABLE dm_user DROP CONSTRAINT IF EXISTS dm_user_role_check;
+	ALTER TABLE dm_user DROP CONSTRAINT IF EXISTS dm_user_phone_key;
+	ALTER TABLE dm_user DROP CONSTRAINT IF EXISTS dm_user_cid_key;
+	ALTER TABLE dm_user DROP CONSTRAINT IF EXISTS dm_user_email_key;
+
 	-- Index
+	CREATE INDEX IF NOT EXISTS idx_dm_user_cid   ON dm_user(cid);
+	CREATE INDEX IF NOT EXISTS idx_dm_user_email ON dm_user(email);
 	CREATE INDEX IF NOT EXISTS idx_dm_record_user ON dm_record(user_id, recorded_at DESC) WHERE deleted_at IS NULL;
 	`
 

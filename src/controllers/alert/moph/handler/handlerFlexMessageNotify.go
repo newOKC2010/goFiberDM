@@ -6,15 +6,19 @@ import (
 	mophAlertUtils "dm_backend/src/controllers/alert/moph/utils"
 )
 
-// แจ้ง admin เมื่อมีเจ้าหน้าที่ลงทะเบียนใหม่
-func CreateStaffRegisterFlexMessage(staffName, facilityName, role string) mophAlertUtils.FlexMessage {
-	roleLabel := "เจ้าหน้าที่"
-	if role == "admin" {
-		roleLabel = "ผู้ดูแลระบบ"
+// แจ้ง admin เมื่อมีผู้ใช้ลงทะเบียนใหม่
+func CreateUserRegisterFlexMessage(fullName, role string) mophAlertUtils.FlexMessage {
+	roleLabel := "ผู้ป่วย"
+	note := "บัญชีใช้งานได้ทันที"
+	noteColor := "#888888"
+	if role == "staff" {
+		roleLabel = "เจ้าหน้าที่"
+		note = "กรุณาเข้าสู่ระบบเพื่ออนุมัติบัญชี"
+		noteColor = "#dc2626"
 	}
 	return mophAlertUtils.FlexMessage{
 		Type:    "flex",
-		AltText: "มีเจ้าหน้าที่ลงทะเบียนใหม่",
+		AltText: "มีผู้ใช้ลงทะเบียนใหม่",
 		Contents: mophAlertUtils.FlexBubble{
 			Type: "bubble",
 			Header: &mophAlertUtils.FlexBox{
@@ -37,7 +41,7 @@ func CreateStaffRegisterFlexMessage(staffName, facilityName, role string) mophAl
 				Contents: []interface{}{
 					mophAlertUtils.FlexText{
 						Type:   "text",
-						Text:   "📋 มีเจ้าหน้าที่ลงทะเบียนใหม่",
+						Text:   "📋 มีผู้ใช้ลงทะเบียนใหม่",
 						Weight: "bold",
 						Size:   "sm",
 						Color:  "#1d4ed8",
@@ -45,16 +49,9 @@ func CreateStaffRegisterFlexMessage(staffName, facilityName, role string) mophAl
 					},
 					mophAlertUtils.FlexText{
 						Type:  "text",
-						Text:  fmt.Sprintf("ชื่อ: %s", staffName),
+						Text:  fmt.Sprintf("ชื่อ: %s", fullName),
 						Size:  "sm",
 						Color: "#333333",
-					},
-					mophAlertUtils.FlexText{
-						Type:  "text",
-						Text:  fmt.Sprintf("สถานพยาบาล: %s", facilityName),
-						Size:  "sm",
-						Color: "#333333",
-						Wrap:  true,
 					},
 					mophAlertUtils.FlexText{
 						Type:  "text",
@@ -64,9 +61,9 @@ func CreateStaffRegisterFlexMessage(staffName, facilityName, role string) mophAl
 					},
 					mophAlertUtils.FlexText{
 						Type:   "text",
-						Text:   "กรุณาเข้าสู่ระบบเพื่ออนุมัติบัญชี",
+						Text:   note,
 						Size:   "xs",
-						Color:  "#888888",
+						Color:  noteColor,
 						Margin: "md",
 						Wrap:   true,
 					},

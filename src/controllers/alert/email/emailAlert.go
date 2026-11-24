@@ -35,9 +35,9 @@ func SendOTPEmail(to, otpCode, fullName string) error {
 	return SendEmailSMTP(to, subject, body)
 }
 
-func SendStaffRegisterAlert(to, staffName, facilityName, role string) error {
-	subject := "แจ้งเตือน: มีเจ้าหน้าที่ลงทะเบียนใหม่"
-	body := handlerEmailAlert.CreateStaffRegisterEmailHTML(staffName, facilityName, role)
+func SendUserRegisterAlert(to, fullName, role string) error {
+	subject := "แจ้งเตือน: มีผู้ใช้ลงทะเบียนใหม่"
+	body := handlerEmailAlert.CreateUserRegisterEmailHTML(fullName, role)
 	return SendEmailSMTP(to, subject, body)
 }
 

@@ -88,8 +88,8 @@ func SendMophOTP(cid, otpCode, fullName string) mophAlertUtils.AlertResponse {
 }
 
 // แจ้ง admins หลายคนพร้อมกัน (ส่ง CID list)
-func SendMophStaffRegister(cids []string, staffName, facilityName, role string) mophAlertUtils.AlertResponse {
-	flexMsg := handlerMophAlert.CreateStaffRegisterFlexMessage(staffName, facilityName, role)
+func SendMophUserRegister(cids []string, fullName, role string) mophAlertUtils.AlertResponse {
+	flexMsg := handlerMophAlert.CreateUserRegisterFlexMessage(fullName, role)
 	payload := mophAlertUtils.FlexAlertPayload{
 		CID:      cids,
 		Messages: []mophAlertUtils.FlexMessage{flexMsg},
