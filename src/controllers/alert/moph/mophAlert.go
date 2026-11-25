@@ -114,3 +114,12 @@ func SendMophStaffApproved(cid, staffName string) mophAlertUtils.AlertResponse {
 	}
 	return SendAlert(payload)
 }
+
+func SendMophStaffSuspended(cid, staffName string) mophAlertUtils.AlertResponse {
+	flexMsg := handlerMophAlert.CreateStaffSuspendedFlexMessage(staffName)
+	payload := mophAlertUtils.FlexAlertPayload{
+		CID:      []string{cid},
+		Messages: []mophAlertUtils.FlexMessage{flexMsg},
+	}
+	return SendAlert(payload)
+}

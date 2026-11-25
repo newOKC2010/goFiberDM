@@ -198,3 +198,56 @@ func CreateStaffApprovedFlexMessage(staffName string) mophAlertUtils.FlexMessage
 		},
 	}
 }
+
+// แจ้งผู้ใช้เมื่อถูกระงับบัญชี
+func CreateStaffSuspendedFlexMessage(staffName string) mophAlertUtils.FlexMessage {
+	return mophAlertUtils.FlexMessage{
+		Type:    "flex",
+		AltText: "บัญชีของคุณถูกระงับการใช้งาน",
+		Contents: mophAlertUtils.FlexBubble{
+			Type: "bubble",
+			Header: &mophAlertUtils.FlexBox{
+				Type:   "box",
+				Layout: "vertical",
+				Contents: []interface{}{
+					mophAlertUtils.FlexText{
+						Type:   "text",
+						Text:   "🩺 ระบบติดตามเบาหวาน DM",
+						Weight: "bold",
+						Size:   "md",
+						Color:  "#6ee778ff",
+					},
+				},
+			},
+			Body: &mophAlertUtils.FlexBox{
+				Type:    "box",
+				Layout:  "vertical",
+				Spacing: "md",
+				Contents: []interface{}{
+					mophAlertUtils.FlexText{
+						Type:   "text",
+						Text:   "⛔ บัญชีถูกระงับการใช้งาน",
+						Weight: "bold",
+						Size:   "sm",
+						Color:  "#dc2626",
+					},
+					mophAlertUtils.FlexText{
+						Type:  "text",
+						Text:  fmt.Sprintf("เรียน คุณ%s", staffName),
+						Size:  "sm",
+						Color: "#333333",
+						Wrap:  true,
+					},
+					mophAlertUtils.FlexText{
+						Type:   "text",
+						Text:   "หากมีข้อสงสัยกรุณาติดต่อผู้ดูแลระบบ",
+						Size:   "sm",
+						Color:  "#555555",
+						Margin: "sm",
+						Wrap:   true,
+					},
+				},
+			},
+		},
+	}
+}

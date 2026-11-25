@@ -7,6 +7,8 @@
 | `POST /auth/verify-otp` | ยืนยัน OTP → ได้ token | — |
 | `GET /status` | เช็ค token | ทุก role |
 | `POST /users-register` | staff ลงทะเบียนผู้ป่วย | staff, admin |
+| `GET /users` | ดูรายชื่อผู้ใช้ทั้งหมด (ไม่รวมตัวเอง) | admin |
+| `PATCH /users/:id` | เปิด/ระงับใช้งานผู้ใช้ | admin |
 | `GET /record/patient` | ดูบันทึกของตัวเองทั้งหมด (มี filter) | patient |
 | `POST /record/patient` | บันทึกสุขภาพ | patient |
 | `PATCH /record/patient/:id` | แก้ record ของตัวเอง | patient |
@@ -58,6 +60,45 @@ Response: `{ "success": true, "user": { "id": 1, "email": "somchai@mail.com", "r
 body เหมือน register แต่ไม่มี `role` (fix `patient`, ใช้งานได้ทันที, ไม่แจ้ง admin)
 
 Response: `{ "success": true, "message": "เพิ่มข้อมูลผู้ป่วยสำเร็จ" }`
+
+## GET /users  (admin — ต้อง login)
+แสดงเฉพาะ role `patient`/`staff` (admin ไม่โผล่) — เรียงใหม่สุดก่อน
+
+Query params (optional): `name` (ค้นบางส่วน), `role` (patient/staff),
+`status` (true/false), `limit` (default 20, max 100), `offset`
+
+Response:
+```json
+{
+  "success": true,
+  "total": 2,
+  "data": [
+    {
+      "id": 3, "cid": "1234567890123",
+      "name": "สมชาย ใจดี",
+      "email": "somchai@mail.com",
+      "role": "patient", "is_active": true,
+      "created_at": "2026-11-25T13:00:00Z"
+    }
+  ]
+}
+```
+
+## PATCH /users/:id  (admin — ต้อง login)
+เปลี่ยนสถานะ/role ผู้ใช้ — `id` เอาจาก `GET /users` (แก้ตัวเองไม่ได้)
+
+Body (ส่งอย่างน้อย 1 อย่าง):
+```json
+{ "is_active": true }
+{ "role": "staff" }
+{ "is_active": true, "role": "patient" }
+```
+
+- `is_active`: true = เปิดใช้งาน / false = ระงับ → แจ้งผู้ใช้ทาง email + LINE ทั้งสองกรณี
+- `role`: เปลี่ยนได้เฉพาะ `"patient"` หรือ `"staff"` (ตั้งเป็น admin ไม่ได้)
+  และเปลี่ยน role ของผู้ใช้ที่เป็น admin อยู่แล้วไม่ได้ → `403` → ไม่แจ้ง
+
+Response: `{ "success": true, "message": "เปิดใช้งาน และเปลี่ยน role เป็น staff สมชาย ใจดี แล้ว" }`
 
 ## GET /record/patient
 Query (ใส่เท่าที่ต้องการ):

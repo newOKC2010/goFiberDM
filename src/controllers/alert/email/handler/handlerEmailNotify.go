@@ -50,3 +50,14 @@ func CreateStaffApprovedEmailHTML(staffName string) string {
   <p>สามารถเข้าสู่ระบบได้ทันที</p>
 </div>`, staffName)
 }
+
+// แจ้งผู้ใช้เมื่อถูกระงับบัญชี
+func CreateStaffSuspendedEmailHTML(staffName string) string {
+	return fmt.Sprintf(`
+<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #fca5a5;border-radius:8px;background:#fff7f7">
+  <h2 style="color:#dc2626;margin:0 0 16px">บัญชีของคุณถูกระงับการใช้งาน</h2>
+  <p>เรียน คุณ%s</p>
+  <p>บัญชีของคุณในระบบติดตามเบาหวาน DM ถูกระงับการใช้งานชั่วคราว</p>
+  <p style="color:#6b7280;font-size:13px">หากมีข้อสงสัยกรุณาติดต่อผู้ดูแลระบบ</p>
+</div>`, staffName)
+}

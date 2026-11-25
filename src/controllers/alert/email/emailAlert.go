@@ -61,3 +61,9 @@ func SendStaffApprovedAlert(to, staffName string) error {
 	body := handlerEmailAlert.CreateStaffApprovedEmailHTML(staffName)
 	return SendEmailSMTP(to, subject, body)
 }
+
+func SendStaffSuspendedAlert(to, staffName string) error {
+	subject := "บัญชีของคุณถูกระงับการใช้งาน — ระบบติดตามเบาหวาน DM"
+	body := handlerEmailAlert.CreateStaffSuspendedEmailHTML(staffName)
+	return SendEmailSMTP(to, subject, body)
+}
