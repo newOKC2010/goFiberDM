@@ -9,9 +9,10 @@
 | `POST /users-register` | staff ลงทะเบียนผู้ป่วย | staff, admin |
 | `GET /users` | ดูรายชื่อผู้ใช้ทั้งหมด (ไม่รวมตัวเอง) | admin |
 | `PATCH /users/:id` | เปิด/ระงับใช้งานผู้ใช้ | admin |
-| `GET /record/patient` | ดูบันทึกของตัวเองทั้งหมด (มี filter) | patient |
-| `POST /record/patient` | บันทึกสุขภาพ | patient |
-| `PATCH /record/patient/:id` | แก้ record ของตัวเอง | patient |
+| `GET /dashboard` | การ์ดสรุป + ค่าผิดปกติล่าสุด + แนวโน้มรายวัน | admin |
+| `GET /record/patient/myself` | ดูบันทึกของตัวเองทั้งหมด (มี filter) | patient |
+| `POST /record/patient/myself` | บันทึกสุขภาพ | patient |
+| `PATCH /record/patient/myself/:id` | แก้ record ของตัวเอง | patient |
 | `POST /record/staff` | staff บันทึกให้ผู้ป่วย | staff, admin |
 | `GET /record/staff` | ดู record ทั้งหมดทุก role (filter ได้) | staff, admin |
 | `GET /record/staff/mine` | ดูเฉพาะที่ตัวเองกรอกให้คนอื่น | staff, admin |
@@ -100,7 +101,45 @@ Body (ส่งอย่างน้อย 1 อย่าง):
 
 Response: `{ "success": true, "message": "เปิดใช้งาน และเปลี่ยน role เป็น staff สมชาย ใจดี แล้ว" }`
 
-## GET /record/patient
+## GET /dashboard  (admin — ต้อง login)
+Query params (optional): `date_from`/`date_to` (DD-MM-YYYY, ช่วงของ `trend` — default 7 วันล่าสุด, สูงสุด 366 วัน),
+`limit` (จำนวน `abnormal` — default 10, max 50)
+
+"ผิดปกติ" ใช้เกณฑ์เดียวกับ threshold alert (`THRESHOLD_*` ใน `.env`)
+
+Response:
+```json
+{
+  "success": true,
+  "summary": {
+    "patient_active": 3, "patient_inactive": 0,
+    "staff_active": 2, "staff_pending": 1,
+    "record_today": 11, "record_month": 16,
+    "abnormal_patient_today": 3
+  },
+  "abnormal": [
+    {
+      "id": 16, "recorded_at": "2026-11-25T14:39:40+07:00",
+      "blood_sugar": 162, "meal_timing": "after_meal",
+      "systolic": 130, "diastolic": 80, "pulse": 80, "note": null,
+      "recorded_by": "admin admin",
+      "patient_name": "สมชาย ใจดี", "patient_cid": "1234567890123"
+    }
+  ],
+  "trend": [
+    {
+      "date": "2026-11-25", "record_count": 11,
+      "avg_sugar_before": null, "avg_sugar_after": 158.4,
+      "avg_systolic": 137.3, "avg_diastolic": 86.9,
+      "abnormal_count": 9
+    }
+  ]
+}
+```
+- `staff_pending` = staff ที่ `is_active=false` (รวมทั้งรออนุมัติและถูกระงับ)
+- `trend` ส่งครบทุกวันในช่วง — วันที่ไม่มี record: `record_count` = 0, ค่าเฉลี่ย = `null`
+
+## GET /record/patient/myself
 Query (ใส่เท่าที่ต้องการ):
 `?limit=20&offset=0&date_from=01-11-2026&date_to=30-11-2026&time_from=06:00&time_to=12:00&meal_timing=before_meal`
 - `date_*`: DD-MM-YYYY / `time_*`: HH:MM / `meal_timing`: before_meal | after_meal
@@ -120,7 +159,7 @@ Query (ใส่เท่าที่ต้องการ):
 - เห็นทั้งที่ตัวเองกรอกและ staff กรอกให้ (`recorded_by` บอกว่าใครกรอก)
 - ไม่พบข้อมูล → `404 { "success": false, "message": "ไม่พบข้อมูล" }`
 
-## POST /record/patient
+## POST /record/patient/myself
 ```json
 {
   "blood_sugar": 120,
@@ -136,7 +175,7 @@ Query (ใส่เท่าที่ต้องการ):
 
 Response: `{ "success": true, "message": "บันทึกข้อมูลสำเร็จ" }`
 
-## PATCH /record/patient/:id
+## PATCH /record/patient/myself/:id
 ส่งเฉพาะ field ที่จะแก้ (อย่างน้อย 1 ตัว) — กฎตัวเลข 1-999 เหมือน add แต่ไม่บังคับใส่คู่
 ```json
 { "blood_sugar": 135 }
@@ -146,7 +185,7 @@ Response: `{ "success": true, "message": "บันทึกข้อมูล�
 Response: `{ "success": true, "message": "แก้ไขข้อมูลสำเร็จ" }`
 
 ## POST /record/staff
-body เหมือน `/record/patient` + เพิ่ม `cid` ของผู้ป่วย:
+body เหมือน `/record/patient/myself` + เพิ่ม `cid` ของผู้ป่วย:
 ```json
 {
   "cid": "1234567890123",
