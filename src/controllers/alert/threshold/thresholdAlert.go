@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	conn "dm_backend/src/database"
@@ -19,7 +20,8 @@ type StaffRecipient struct {
 
 // AlertInfo — ค่าที่เพิ่งบันทึก (ส่งเฉพาะที่มี)
 type AlertInfo struct {
-	UserID     int64
+	UserID     int64 // ผู้ป่วย (เจ้าของข้อมูล)
+	RecorderID int64 // ผู้กรอก — 0 หรือ = UserID คือผู้ป่วยกรอกเอง
 	BloodSugar *int
 	MealTiming *string
 	Systolic   *int
@@ -65,6 +67,17 @@ func getPatientDesc(userID int64) string {
 		desc += fmt.Sprintf(" (อายุ %d ปี)", age(birth.Time))
 	}
 	return desc + ", CID " + cid
+}
+
+// getNameDesc → "สมชาย ใจดี" (สำหรับแสดงชื่อผู้กรอก)
+func getNameDesc(userID int64) string {
+	var fname, lname string
+	if err := conn.DB.QueryRow(
+		`SELECT first_name, last_name FROM dm_user WHERE id=$1`, userID,
+	).Scan(&fname, &lname); err != nil {
+		return fmt.Sprintf("user_id %d", userID)
+	}
+	return fname + " " + lname
 }
 
 func age(b time.Time) int {
@@ -119,8 +132,22 @@ func Notify(info AlertInfo) {
 		}
 
 		patient := getPatientDesc(info.UserID)
+		recorder := patient
+		if info.RecorderID != 0 && info.RecorderID != info.UserID {
+			recorder = getNameDesc(info.RecorderID)
+		}
 		bkk, _ := time.LoadLocation("Asia/Bangkok")
 		recordedAt := info.RecordedAt.In(bkk).Format("02-01-2006 เวลา 15:04 น.")
+
+		// รวมทุก abnormal เป็น alert เดียว (1 record = 1 ข้อความ)
+		var kinds, vals []string
+		for _, a := range alerts {
+			kinds = append(kinds, a.kind)
+			vals = append(vals, a.value)
+		}
+		kind := strings.Join(kinds, " + ")
+		value := strings.Join(vals, "\n")
+
 		var cids []string
 		for _, r := range recipients {
 			if r.CID != "" {
@@ -129,16 +156,12 @@ func Notify(info AlertInfo) {
 			if r.Email == "" {
 				continue
 			}
-			for _, a := range alerts {
-				if err := emailAlert.SendThresholdAlert(r.Email, patient, a.kind, a.value, recordedAt, patient); err != nil {
-					log.Printf("[thresholdAlert] email error → %s: %v", r.Email, err)
-				}
+			if err := emailAlert.SendThresholdAlert(r.Email, patient, kind, value, recordedAt, recorder); err != nil {
+				log.Printf("[thresholdAlert] email error → %s: %v", r.Email, err)
 			}
 		}
 		if len(cids) > 0 {
-			for _, a := range alerts {
-				mophAlert.SendMophThresholdAlert(cids, patient, a.kind, a.value, recordedAt, patient)
-			}
+			mophAlert.SendMophThresholdAlert(cids, patient, kind, value, recordedAt, recorder)
 		}
 	}()
 }

@@ -7,9 +7,13 @@
 | `POST /auth/verify-otp` | ยืนยัน OTP → ได้ token | — |
 | `GET /status` | เช็ค token | ทุก role |
 | `POST /users-register` | staff ลงทะเบียนผู้ป่วย | staff, admin |
-| `GET /record/patient` | ดูบันทึกตัวเอง (มี filter) | patient |
+| `GET /record/patient` | ดูบันทึกของตัวเองทั้งหมด (มี filter) | patient |
 | `POST /record/patient` | บันทึกสุขภาพ | patient |
 | `PATCH /record/patient/:id` | แก้ record ของตัวเอง | patient |
+| `POST /record/staff` | staff บันทึกให้ผู้ป่วย | staff, admin |
+| `GET /record/staff` | ดู record ทั้งหมดทุก role (filter ได้) | staff, admin |
+| `GET /record/staff/mine` | ดูเฉพาะที่ตัวเองกรอกให้คนอื่น | staff, admin |
+| `PATCH /record/staff/:id` | แก้เฉพาะที่ตัวเองกรอกให้คนอื่น | staff, admin |
 
 Route ที่ต้อง login ใส่ header: `Authorization: Bearer <token>`
 error ทุก route: `{ "success": false, "message": "เหตุผล" }`
@@ -72,6 +76,7 @@ Query (ใส่เท่าที่ต้องการ):
 }
 ```
 - `meal_timing`: `before_meal` | `after_meal` / field ที่ไม่กรอกเป็น `null`
+- เห็นทั้งที่ตัวเองกรอกและ staff กรอกให้ (`recorded_by` บอกว่าใครกรอก)
 - ไม่พบข้อมูล → `404 { "success": false, "message": "ไม่พบข้อมูล" }`
 
 ## POST /record/patient
@@ -96,5 +101,41 @@ Response: `{ "success": true, "message": "บันทึกข้อมูล�
 { "blood_sugar": 135 }
 ```
 - แก้ได้เฉพาะ record ของตัวเอง — id ผิด/ไม่ใช่ของตัวเอง → `404`
+
+Response: `{ "success": true, "message": "แก้ไขข้อมูลสำเร็จ" }`
+
+## POST /record/staff
+body เหมือน `/record/patient` + เพิ่ม `cid` ของผู้ป่วย:
+```json
+{
+  "cid": "1234567890123",
+  "blood_sugar": 160,
+  "meal_timing": "after_meal"
+}
+```
+- `cid` ต้องมีในระบบ + เป็น `patient` + `is_active=true` ไม่งั้น `403`
+- `recorded_by` = staff ที่กรอก / ค่าเกินเกณฑ์แจ้ง admin เหมือนกัน
+
+Response: `{ "success": true, "message": "บันทึกข้อมูลสำเร็จ" }`
+
+## GET /record/staff และ GET /record/staff/mine
+- `/record/staff` — record ทั้งหมดทุก user ไม่จำกัด role
+- `/record/staff/mine` — เฉพาะ record ที่ตัวเองกรอกให้คนอื่น (`recorded_by=me AND user_id!=me`)
+- filter เหมือนกันทั้งคู่: `?cid&name&date_from&date_to&time_from&time_to&meal_timing&limit&offset`
+- `cid` ตรงเป๊ะ 13 หลัก / `name` ค้นบางส่วนชื่อ-นามสกุล
+- response เหมือน patient view + `patient_name`, `patient_cid` — ไม่พบข้อมูล → `404`
+
+## PATCH /record/staff/:id
+`:id` = `id` ของ record (ดูจาก `GET /record/staff/mine`) — **ไม่ต้องส่ง cid**
+
+Body — ส่งเฉพาะ field ที่จะแก้:
+```json
+{
+  "blood_sugar": 162,
+  "note": "แก้ไขค่าน้ำตาล"
+}
+```
+- แก้ได้เฉพาะ record ที่ `recorded_by = ตัวเอง` และ `user_id ≠ ตัวเอง`
+- ไม่ใช่ของตัวเอง/ไม่พบ → `404` / ค่าเกินเกณฑ์แจ้ง admin เหมือนกัน
 
 Response: `{ "success": true, "message": "แก้ไขข้อมูลสำเร็จ" }`

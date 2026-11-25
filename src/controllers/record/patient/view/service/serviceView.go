@@ -8,7 +8,7 @@ import (
 	utils "dm_backend/src/controllers/record/patient/view/utils"
 )
 
-// GetRecords — ดึง record ของ patient ตาม filter (ไม่นับที่ deleted)
+// GetRecords — ดึง record ทั้งหมดของ patient (ทั้งที่ตัวเองกรอกและ staff กรอกให้)
 func GetRecords(userID int64, f utils.Filter) ([]utils.RecordRow, int, error) {
 	where := "r.user_id=$1 AND r.deleted_at IS NULL"
 	args := []interface{}{userID}

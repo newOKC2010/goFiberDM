@@ -1,6 +1,9 @@
 package handlerEmailAlert
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // แจ้ง admin เมื่อมีผู้ใช้ลงทะเบียนใหม่
 func CreateUserRegisterEmailHTML(fullName, role string) string {
@@ -24,6 +27,7 @@ func CreateUserRegisterEmailHTML(fullName, role string) string {
 // แจ้ง staff+admin เมื่อค่าเกินเกณฑ์
 func CreateThresholdAlertEmailHTML(patientCID, alertType, value, recordedAt, recorderName string) string {
 	color := "#dc2626"
+	value = strings.ReplaceAll(value, "\n", "<br>")
 	return fmt.Sprintf(`
 <div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #fca5a5;border-radius:8px;background:#fff7f7">
   <h2 style="color:%s;margin:0 0 16px">⚠️ แจ้งเตือนค่าผิดปกติ</h2>
