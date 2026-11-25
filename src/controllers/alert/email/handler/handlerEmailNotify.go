@@ -27,10 +27,10 @@ func CreateThresholdAlertEmailHTML(patientCID, alertType, value, recordedAt, rec
 	return fmt.Sprintf(`
 <div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #fca5a5;border-radius:8px;background:#fff7f7">
   <h2 style="color:%s;margin:0 0 16px">⚠️ แจ้งเตือนค่าผิดปกติ</h2>
-  <p><b>ผู้ป่วย CID:</b> %s</p>
+  <p><b>ผู้ป่วย:</b> %s</p>
   <p><b>ประเภทการแจ้งเตือน:</b> %s</p>
   <p><b>ค่าที่ตรวจพบ:</b> %s</p>
-  <p><b>เวลาบันทึก:</b> %s</p>
+  <p><b>วันที่/เวลา:</b> %s</p>
   <p><b>บันทึกโดย:</b> %s</p>
   <p style="color:#6b7280;font-size:13px">กรุณาตรวจสอบและติดตามผู้ป่วยโดยด่วน</p>
 </div>`, color, patientCID, alertType, value, recordedAt, recorderName)

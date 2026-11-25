@@ -1,12 +1,15 @@
 package thresholdAlert
 
 import (
+	"database/sql"
 	"fmt"
 	"log"
+	"time"
 
 	conn "dm_backend/src/database"
 	emailAlert "dm_backend/src/controllers/alert/email"
 	mophAlert "dm_backend/src/controllers/alert/moph"
+	loadEnv "dm_backend/src/loadenv"
 )
 
 type StaffRecipient struct {
@@ -14,19 +17,25 @@ type StaffRecipient struct {
 	CID   string
 }
 
+// AlertInfo — ค่าที่เพิ่งบันทึก (ส่งเฉพาะที่มี)
 type AlertInfo struct {
-	PatientCID   string
-	BloodSugar   *float64
-	Systolic     *int
-	Diastolic    *int
-	RecordedAt   string
-	RecorderName string
+	UserID     int64
+	BloodSugar *int
+	MealTiming *string
+	Systolic   *int
+	Diastolic  *int
+	RecordedAt time.Time
+}
+
+type abnormal struct {
+	kind  string // "น้ำตาลสูง" / "น้ำตาลต่ำ" / "ความดันสูง"
+	value string // "250 mg/dL (เกณฑ์ > 200)"
 }
 
 func getRecipients() ([]StaffRecipient, error) {
 	rows, err := conn.DB.Query(
-		`SELECT email, cid FROM dm_user
-		 WHERE role IN ('staff','admin') AND is_active = true`,
+		`SELECT COALESCE(email,''), COALESCE(cid,'') FROM dm_user
+		 WHERE role = 'admin' AND is_active = true`,
 	)
 	if err != nil {
 		return nil, err
@@ -41,27 +50,64 @@ func getRecipients() ([]StaffRecipient, error) {
 	return list, nil
 }
 
-func buildAlertMessages(info AlertInfo) []string {
-	var msgs []string
+// getPatientDesc → "สมชาย ใจดี (อายุ 34 ปี, CID 1234567890123)"
+func getPatientDesc(userID int64) string {
+	var cid, fname, lname string
+	var birth sql.NullTime
+	err := conn.DB.QueryRow(
+		`SELECT cid, first_name, last_name, birth_date FROM dm_user WHERE id=$1`, userID,
+	).Scan(&cid, &fname, &lname, &birth)
+	if err != nil {
+		return fmt.Sprintf("user_id %d", userID)
+	}
+	desc := fmt.Sprintf("%s %s", fname, lname)
+	if birth.Valid {
+		desc += fmt.Sprintf(" (อายุ %d ปี)", age(birth.Time))
+	}
+	return desc + ", CID " + cid
+}
+
+func age(b time.Time) int {
+	now := time.Now()
+	a := now.Year() - b.Year()
+	if now.YearDay() < b.YearDay() {
+		a--
+	}
+	return a
+}
+
+func buildAlerts(info AlertInfo) []abnormal {
+	th := loadEnv.LoadThreshold()
+	meal := ""
+	if info.MealTiming != nil {
+		switch *info.MealTiming {
+		case "before_meal":
+			meal = " ก่อนอาหาร"
+		case "after_meal":
+			meal = " หลังอาหาร"
+		}
+	}
+	var out []abnormal
 	if info.BloodSugar != nil {
-		if *info.BloodSugar < 70 {
-			msgs = append(msgs, fmt.Sprintf("น้ำตาลต่ำ: %.1f mg/dL (เกณฑ์ < 70)", *info.BloodSugar))
-		} else if *info.BloodSugar > 200 {
-			msgs = append(msgs, fmt.Sprintf("น้ำตาลสูง: %.1f mg/dL (เกณฑ์ > 200)", *info.BloodSugar))
+		if *info.BloodSugar < th.SugarLow {
+			out = append(out, abnormal{"น้ำตาลต่ำ", fmt.Sprintf("%d mg/dL%s (เกณฑ์ < %d)", *info.BloodSugar, meal, th.SugarLow)})
+		} else if *info.BloodSugar > th.SugarHigh {
+			out = append(out, abnormal{"น้ำตาลสูง", fmt.Sprintf("%d mg/dL%s (เกณฑ์ > %d)", *info.BloodSugar, meal, th.SugarHigh)})
 		}
 	}
 	if info.Systolic != nil && info.Diastolic != nil {
-		if *info.Systolic >= 140 || *info.Diastolic >= 90 {
-			msgs = append(msgs, fmt.Sprintf("ความดันสูง: %d/%d mmHg (เกณฑ์ ≥140/90)", *info.Systolic, *info.Diastolic))
+		if *info.Systolic >= th.SystolicHigh || *info.Diastolic >= th.DiastolicHigh {
+			out = append(out, abnormal{"ความดันสูง", fmt.Sprintf("%d/%d mmHg (เกณฑ์ ≥%d/%d)",
+				*info.Systolic, *info.Diastolic, th.SystolicHigh, th.DiastolicHigh)})
 		}
 	}
-	return msgs
+	return out
 }
 
 // Notify รันเป็น goroutine — ไม่ block response
 func Notify(info AlertInfo) {
 	go func() {
-		alerts := buildAlertMessages(info)
+		alerts := buildAlerts(info)
 		if len(alerts) == 0 {
 			return
 		}
@@ -72,30 +118,27 @@ func Notify(info AlertInfo) {
 			return
 		}
 
-		for _, alert := range alerts {
-			var cids []string
-			for _, r := range recipients {
-				// Email
-				if err := emailAlert.SendThresholdAlert(r.Email, info.PatientCID, alert,
-					fmt.Sprintf("%.1f", safeFloat(info)), info.RecordedAt, info.RecorderName); err != nil {
+		patient := getPatientDesc(info.UserID)
+		bkk, _ := time.LoadLocation("Asia/Bangkok")
+		recordedAt := info.RecordedAt.In(bkk).Format("02-01-2006 เวลา 15:04 น.")
+		var cids []string
+		for _, r := range recipients {
+			if r.CID != "" {
+				cids = append(cids, r.CID)
+			}
+			if r.Email == "" {
+				continue
+			}
+			for _, a := range alerts {
+				if err := emailAlert.SendThresholdAlert(r.Email, patient, a.kind, a.value, recordedAt, patient); err != nil {
 					log.Printf("[thresholdAlert] email error → %s: %v", r.Email, err)
 				}
-				if r.CID != "" {
-					cids = append(cids, r.CID)
-				}
 			}
-			// MOPH — ส่งทีเดียวทุก CID
-			if len(cids) > 0 {
-				mophAlert.SendMophThresholdAlert(cids, info.PatientCID, alert,
-					alert, info.RecordedAt, info.RecorderName)
+		}
+		if len(cids) > 0 {
+			for _, a := range alerts {
+				mophAlert.SendMophThresholdAlert(cids, patient, a.kind, a.value, recordedAt, patient)
 			}
 		}
 	}()
-}
-
-func safeFloat(info AlertInfo) float64 {
-	if info.BloodSugar != nil {
-		return *info.BloodSugar
-	}
-	return 0
 }

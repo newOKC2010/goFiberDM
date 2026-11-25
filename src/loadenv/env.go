@@ -51,6 +51,23 @@ func LoadMOPHAlert() MOPHAlertConfig {
 	}
 }
 
+func envInt(key string, def int) int {
+	if v, err := strconv.Atoi(os.Getenv(key)); err == nil {
+		return v
+	}
+	return def
+}
+
+// LoadThreshold — เกณฑ์ค่าผิดปกติ (ไม่ set จะใช้ค่า default)
+func LoadThreshold() Threshold {
+	return Threshold{
+		SugarLow:      envInt("THRESHOLD_SUGAR_LOW", 70),
+		SugarHigh:     envInt("THRESHOLD_SUGAR_HIGH", 200),
+		SystolicHigh:  envInt("THRESHOLD_SYSTOLIC", 140),
+		DiastolicHigh: envInt("THRESHOLD_DIASTOLIC", 90),
+	}
+}
+
 func LoadCORS() CORS {
 	credentials, _ := strconv.ParseBool(os.Getenv("CORS_CREDENTIALS"))
 	return CORS{

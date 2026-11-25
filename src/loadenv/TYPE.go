@@ -23,3 +23,10 @@ type MOPHAlertConfig struct {
 	ClientID  string
 	SecretKey string
 }
+
+type Threshold struct {
+	SugarLow      int // น้ำตาลต่ำกว่านี้ = ผิดปกติ
+	SugarHigh     int // น้ำตาลสูงกว่านี้ = ผิดปกติ
+	SystolicHigh  int // ความดันบนสูงถึงนี้ = ผิดปกติ
+	DiastolicHigh int // ความดันล่างสูงถึงนี้ = ผิดปกติ
+}

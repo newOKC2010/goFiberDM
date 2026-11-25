@@ -108,9 +108,10 @@ func CreateThresholdAlertFlexMessage(patientCID, alertType, value, recordedAt, r
 					},
 					mophAlertUtils.FlexText{
 						Type:  "text",
-						Text:  fmt.Sprintf("ผู้ป่วย CID: %s", patientCID),
+						Text:  fmt.Sprintf("ผู้ป่วย: %s", patientCID),
 						Size:  "sm",
 						Color: "#333333",
+						Wrap:  true,
 					},
 					mophAlertUtils.FlexText{
 						Type:  "text",
@@ -124,12 +125,14 @@ func CreateThresholdAlertFlexMessage(patientCID, alertType, value, recordedAt, r
 						Text:  fmt.Sprintf("ค่าที่ตรวจพบ: %s", value),
 						Size:  "sm",
 						Color: "#333333",
+						Wrap:  true,
 					},
 					mophAlertUtils.FlexText{
 						Type:  "text",
-						Text:  fmt.Sprintf("เวลา: %s", recordedAt),
+						Text:  fmt.Sprintf("วันที่/เวลา: %s", recordedAt),
 						Size:  "sm",
 						Color: "#333333",
+						Wrap:  true,
 					},
 					mophAlertUtils.FlexText{
 						Type:   "text",
@@ -137,6 +140,7 @@ func CreateThresholdAlertFlexMessage(patientCID, alertType, value, recordedAt, r
 						Size:   "xs",
 						Color:  "#888888",
 						Margin: "sm",
+						Wrap:   true,
 					},
 				},
 			},
