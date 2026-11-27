@@ -13,7 +13,7 @@ export default function StaffRecordView() {
         <span className="material-symbols-outlined text-emerald-600 text-3xl">format_list_bulleted</span>
         <div>
           <h1 className="text-xl font-bold text-gray-800">รายการบันทึกทั้งหมด</h1>
-          <p className="text-sm text-gray-500">บันทึกสุขภาพของผู้ป่วยทั้งหมด</p>
+          <p className="text-sm text-gray-500 font-bold">บันทึกสุขภาพของผู้ป่วยทั้งหมด</p>
         </div>
       </div>
 

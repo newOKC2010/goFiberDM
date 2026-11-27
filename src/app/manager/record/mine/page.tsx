@@ -1,9 +1,10 @@
-import ComingSoon from '@/components/layout/ComingSoon';
+import { Suspense } from 'react'
+import MineRecordView from './MineRecordView'
 
 export default function ManagerRecordMinePage() {
-  return <ComingSoon
-    title="ที่ฉันบันทึก"
-    icon="assignment_ind"
-    description="บันทึกสุขภาพที่คุณกรอกให้ผู้ป่วย"
-  />;
+  return (
+    <Suspense>
+      <MineRecordView />
+    </Suspense>
+  )
 }

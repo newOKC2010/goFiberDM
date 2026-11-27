@@ -19,7 +19,7 @@ export default function RecordView() {
           <span className="material-symbols-outlined text-emerald-600 text-3xl">list_alt</span>
           <div>
             <h1 className="text-xl font-bold text-gray-800">ประวัติของฉัน</h1>
-            <p className="text-sm text-gray-500">บันทึกสุขภาพของฉันทั้งหมด</p>
+            <p className="text-sm text-gray-500 font-bold">บันทึกสุขภาพของฉันทั้งหมด</p>
           </div>
         </div>
         <button

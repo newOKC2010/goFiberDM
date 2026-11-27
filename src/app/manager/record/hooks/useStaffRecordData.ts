@@ -7,7 +7,8 @@ import { showAlert, showToast } from '@/global/globalSwal'
 import type { StaffRecordItem, StaffFilters } from '../types'
 import { EMPTY_FILTERS, toApiDate } from '../utils'
 
-export function useStaffRecordData() {
+// endpoint: STAFF_VIEW = ทั้งหมด / STAFF_MINE = เฉพาะที่ตัวเองกรอกให้คนอื่น
+export function useStaffRecordData(endpoint: string = API_ENDPOINTS.RECORD.STAFF_VIEW) {
   const [data, setData]       = useState<StaffRecordItem[]>([])
   const [total, setTotal]     = useState(0)
   const [page, setPage]       = useState(1)
@@ -31,7 +32,7 @@ export function useStaffRecordData() {
     if (f.time_to)     q.set('time_to',     f.time_to)
     if (f.meal_timing) q.set('meal_timing', f.meal_timing)
     try {
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.RECORD.STAFF_VIEW}?${q}`, {
+      const res = await fetch(`${API_BASE_URL}${endpoint}?${q}`, {
         headers: { Authorization: `Bearer ${AuthToken.get() ?? ''}` },
       })
       const json = await res.json().catch(() => null)
@@ -47,7 +48,7 @@ export function useStaffRecordData() {
       if (notify) showToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error')
     }
     finally { setLoading(false) }
-  }, [])
+  }, [endpoint])
 
   useEffect(() => { fetchData(page, limit, filters) }, [page, limit, filters, fetchData])
 
