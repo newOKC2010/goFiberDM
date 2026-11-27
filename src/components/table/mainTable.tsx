@@ -23,6 +23,7 @@ interface TableProps<T> {
   onToggleStatus?: (item: T) => void;
   getItemId: (item: T) => string | number;
   getItemStatus?: (item: T) => boolean;
+  getRowClassName?: (item: T) => string;
   statusButtonText?: string;
   activeStatusText?: string;
   inactiveStatusText?: string;
@@ -40,6 +41,7 @@ export default function Table<T>({
   onToggleStatus,
   getItemId,
   getItemStatus,
+  getRowClassName,
   statusButtonText,
   activeStatusText,
   inactiveStatusText,
@@ -53,12 +55,14 @@ export default function Table<T>({
       <TableDesktop
         columns={columns} data={data} onView={onView} onEdit={onEdit} onDelete={onDelete} onPrint={onPrint}
         onToggleStatus={onToggleStatus} getItemId={getItemId} getItemStatus={getItemStatus}
+        getRowClassName={getRowClassName}
         statusButtonText={statusButtonText} activeStatusText={activeStatusText}
         inactiveStatusText={inactiveStatusText} toggleBothWays={toggleBothWays}
       />
       <TableMobile
         columns={columns} data={data} onView={onView} onEdit={onEdit} onDelete={onDelete} onPrint={onPrint}
         onToggleStatus={onToggleStatus} getItemId={getItemId} getItemStatus={getItemStatus}
+        getRowClassName={getRowClassName}
         statusButtonText={statusButtonText} activeStatusText={activeStatusText}
         inactiveStatusText={inactiveStatusText} toggleBothWays={toggleBothWays}
       />

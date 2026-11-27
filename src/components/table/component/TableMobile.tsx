@@ -17,6 +17,7 @@ interface TableMobileProps<T> {
   onToggleStatus?: (item: T) => void;
   getItemId: (item: T) => string | number;
   getItemStatus?: (item: T) => boolean;
+  getRowClassName?: (item: T) => string;
   statusButtonText?: string;
   activeStatusText?: string;
   inactiveStatusText?: string;
@@ -25,14 +26,14 @@ interface TableMobileProps<T> {
 
 export default function TableMobile<T>({
   columns, data, onView, onEdit, onDelete, onPrint, onToggleStatus,
-  getItemId, getItemStatus, statusButtonText, activeStatusText, inactiveStatusText, toggleBothWays,
+  getItemId, getItemStatus, getRowClassName, statusButtonText, activeStatusText, inactiveStatusText, toggleBothWays,
 }: TableMobileProps<T>) {
   const hasActions = onView || onEdit || onDelete || onPrint || onToggleStatus;
 
   return (
     <div className="lg:hidden space-y-4">
       {data.map((item) => (
-        <div key={getItemId(item)} className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+        <div key={getItemId(item)} className={`rounded-xl shadow-sm border border-gray-200 p-4 ${getRowClassName?.(item) ?? 'bg-white'}`}>
           {columns.map((col) => (
             <div 
               key={col.key} 

@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { API_BASE_URL, API_ENDPOINTS } from '@/global/globalApi'
 import { AuthToken } from '@/global/globalAuth'
+import { showAlert, showToast } from '@/global/globalSwal'
 import type { RecordItem, Filters } from '../types'
 import { EMPTY_FILTERS, toApiDate } from '../utils'
 
@@ -15,9 +16,12 @@ export function useRecordData() {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
   const [pending, setPending] = useState<Filters>(EMPTY_FILTERS)
   const [closeCal, setCloseCal] = useState(0)
+  const notifyRef = useRef(false)
 
   const fetchData = useCallback(async (p: number, l: number, f: Filters) => {
     setLoading(true)
+    const notify = notifyRef.current
+    notifyRef.current = false
     const q = new URLSearchParams({ limit: String(l), offset: String((p - 1) * l) })
     if (f.date_from)   q.set('date_from',   toApiDate(f.date_from))
     if (f.date_to)     q.set('date_to',     toApiDate(f.date_to))
@@ -29,15 +33,40 @@ export function useRecordData() {
         headers: { Authorization: `Bearer ${AuthToken.get() ?? ''}` },
       })
       const json = await res.json().catch(() => null)
-      if (res.ok && json?.success) { setData(json.data); setTotal(json.total) }
-      else { setData([]); setTotal(0) }
-    } catch { setData([]); setTotal(0) }
+      if (res.ok && json?.success) {
+        setData(json.data); setTotal(json.total)
+        if (notify) showToast(`พบ ${json.total.toLocaleString()} รายการ`, 'success')
+      } else {
+        setData([]); setTotal(0)
+        if (notify) showToast('ไม่พบข้อมูล', 'error')
+      }
+    } catch {
+      setData([]); setTotal(0)
+      if (notify) showToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error')
+    }
     finally { setLoading(false) }
   }, [])
 
   useEffect(() => { fetchData(page, limit, filters) }, [page, limit, filters, fetchData])
 
-  const search = () => { setFilters(pending); setPage(1); setCloseCal(c => c + 1) }
+  const search = () => {
+    if (!Object.values(pending).some(v => v !== '')) {
+      showAlert('ไม่ได้เลือกเงื่อนไข', 'กรุณาเลือกเงื่อนไขการค้นหาอย่างน้อย 1 อย่าง', 'warning')
+      return
+    }
+    if (pending.date_from && pending.date_to && pending.date_from > pending.date_to) {
+      showAlert('ช่วงวันที่ไม่ถูกต้อง', 'วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด', 'error')
+      return
+    }
+    if (pending.time_from && pending.time_to && pending.time_from > pending.time_to) {
+      showAlert('ช่วงเวลาไม่ถูกต้อง', 'เวลาเริ่มต้นต้องไม่มากกว่าเวลาสิ้นสุด', 'error')
+      return
+    }
+    notifyRef.current = true
+    setFilters({ ...pending }) // object ใหม่ทุกครั้ง → effect ยิง fetch เสมอ
+    setPage(1)
+    setCloseCal(c => c + 1)
+  }
   const reset  = () => { setPending(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); setPage(1); setCloseCal(c => c + 1) }
   const setPageSize = (n: number) => { setLimit(n); setPage(1) }
   const updatePending = (patch: Partial<Filters>) => setPending(f => ({ ...f, ...patch }))

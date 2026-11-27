@@ -17,6 +17,7 @@ interface TableDesktopProps<T> {
   onToggleStatus?: (item: T) => void;
   getItemId: (item: T) => string | number;
   getItemStatus?: (item: T) => boolean;
+  getRowClassName?: (item: T) => string;
   statusButtonText?: string;
   activeStatusText?: string;
   inactiveStatusText?: string;
@@ -25,7 +26,7 @@ interface TableDesktopProps<T> {
 
 export default function TableDesktop<T>({
   columns, data, onView, onEdit, onDelete, onPrint, onToggleStatus,
-  getItemId, getItemStatus, statusButtonText, activeStatusText, inactiveStatusText, toggleBothWays,
+  getItemId, getItemStatus, getRowClassName, statusButtonText, activeStatusText, inactiveStatusText, toggleBothWays,
 }: TableDesktopProps<T>) {
   const hasActions = onView || onEdit || onDelete || onPrint || onToggleStatus;
 
@@ -46,7 +47,7 @@ export default function TableDesktop<T>({
         </thead>
         <tbody>
           {data.map((item) => (
-            <tr key={getItemId(item)} className="border-b hover:bg-gray-50 transition-colors">
+            <tr key={getItemId(item)} className={`border-b hover:bg-gray-50 transition-colors ${getRowClassName?.(item) ?? ''}`}>
               {columns.map((col) => (
                 <td key={col.key} className="px-4 py-3 text-sm font-bold text-gray-600 text-center">
                   {col.render ? col.render(item) : String((item as any)[col.key])}

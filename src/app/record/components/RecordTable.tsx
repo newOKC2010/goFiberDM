@@ -4,7 +4,7 @@ import Table from '@/components/table/mainTable'
 import Pagination from '@/components/pagination/mainPagination'
 import Dropdown from '@/components/dropdown/mainDropdown'
 import type { RecordItem } from '../types'
-import { MEAL_LABELS, fmtDT } from '../utils'
+import { MEAL_LABELS, fmtDT, isAbnormal, isSugarAbnormal, isBpAbnormal } from '../utils'
 
 interface Props {
   data: RecordItem[]
@@ -19,9 +19,13 @@ interface Props {
 const columns = [
   { key: 'id',          label: '#',              render: (r: RecordItem) => r.id },
   { key: 'recorded_at', label: 'วันที่/เวลา',    render: (r: RecordItem) => fmtDT(r.recorded_at) },
-  { key: 'blood_sugar', label: 'น้ำตาล (mg/dL)', render: (r: RecordItem) => r.blood_sugar ?? '-' },
+  { key: 'blood_sugar', label: 'น้ำตาล (mg/dL)', render: (r: RecordItem) => r.blood_sugar == null ? '-' : (
+      <span className={isSugarAbnormal(r.blood_sugar) ? 'text-red-600' : ''}>{r.blood_sugar}</span>
+    ) },
   { key: 'meal_timing', label: 'ช่วงเวลา',       render: (r: RecordItem) => r.meal_timing ? (MEAL_LABELS[r.meal_timing] ?? r.meal_timing) : '-' },
-  { key: 'bp',          label: 'ความดัน (mmHg)',  render: (r: RecordItem) => r.systolic != null && r.diastolic != null ? `${r.systolic}/${r.diastolic}` : '-' },
+  { key: 'bp',          label: 'ความดัน (mmHg)',  render: (r: RecordItem) => r.systolic != null && r.diastolic != null ? (
+      <span className={isBpAbnormal(r.systolic, r.diastolic) ? 'text-red-600' : ''}>{r.systolic}/{r.diastolic}</span>
+    ) : '-' },
   { key: 'pulse',       label: 'ชีพจร (bpm)',     render: (r: RecordItem) => r.pulse ?? '-' },
   { key: 'note',        label: 'หมายเหตุ',        render: (r: RecordItem) => r.note ?? '-' },
   { key: 'recorded_by', label: 'บันทึกโดย',       render: (r: RecordItem) => r.recorded_by },
@@ -50,7 +54,8 @@ export default function RecordTable({ data, total, page, limit, loading, onPageC
         </div>
       </div>
 
-      <Table columns={columns} data={data} loading={loading} getItemId={r => r.id} />
+      <Table columns={columns} data={data} loading={loading} getItemId={r => r.id}
+        getRowClassName={r => isAbnormal(r) ? 'bg-red-50 hover:bg-red-100' : ''} />
       {!loading && data.length > 0 && (
         <div className="px-4 py-3 border-t border-gray-100">
           <Pagination

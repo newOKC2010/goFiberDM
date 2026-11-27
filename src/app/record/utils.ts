@@ -1,4 +1,16 @@
-import type { Filters } from './types'
+import type { Filters, RecordItem } from './types'
+
+// เกณฑ์ผิดปกติ — ตรงกับ backend (.env THRESHOLD_*)
+export const THRESHOLD = { sugarLow: 70, sugarHigh: 150, systolic: 140, diastolic: 90 }
+
+export const isSugarAbnormal = (v: number | null) =>
+  v != null && (v < THRESHOLD.sugarLow || v > THRESHOLD.sugarHigh)
+
+export const isBpAbnormal = (sys: number | null, dia: number | null) =>
+  sys != null && dia != null && (sys >= THRESHOLD.systolic || dia >= THRESHOLD.diastolic)
+
+export const isAbnormal = (r: RecordItem) =>
+  isSugarAbnormal(r.blood_sugar) || isBpAbnormal(r.systolic, r.diastolic)
 
 export const MEAL_LABELS: Record<string, string> = {
   before_meal: 'ก่อนอาหาร',
