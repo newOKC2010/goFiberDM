@@ -1,13 +1,13 @@
 import { verifyOtp } from '@/app/auth/verify/service/serviceVerify';
 import { showToast } from '@/global/globalSwal';
-import { AuthToken } from '@/global/globalAuth';
+import { AuthToken, AuthUser } from '@/global/globalAuth';
 
-// backend ส่ง { success, message, token, role }
 export const handleVerifyOtp = async (email: string, otp: string) => {
   try {
     const data = await verifyOtp(email, otp);
     if (data.token) {
-      AuthToken.storeToken(data.token);
+      AuthToken.store(data.token);
+      AuthUser.store(data.role, email); // เก็บ role+email ตอน login
     }
     showToast(data.message || 'ยืนยัน OTP สำเร็จ', 'success');
     return { success: true, role: data.role as string };

@@ -3,6 +3,7 @@
 export interface DropdownOption {
   value: string
   label: string
+  icon?: string
   color?: string
 }
 

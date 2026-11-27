@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/buttonClick/mainButton';
 import { InputText } from '@/components/input/text/mainInputText';
@@ -16,6 +16,7 @@ function ErrorAlertWrapper() {
   useErrorAlert();
   return null;
 }
+
 
 export default function AuthPage() {
   const router = useRouter();
@@ -49,7 +50,7 @@ export default function AuthPage() {
 
   return (
     <>
-      <Suspense fallback={null}><ErrorAlertWrapper /></Suspense>
+      <ErrorAlertWrapper />
 
       {/* ─── Background ─── */}
       <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-teal-50 via-emerald-50 to-cyan-100 animate-dm-fade-in">

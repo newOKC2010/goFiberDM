@@ -1,35 +1,27 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
 import { showAlert } from '@/global/globalSwal';
 
-export function useErrorAlert() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
+const ERROR_MESSAGES: Record<string, { title: string; text: string; icon: 'warning' | 'error' }> = {
+  no_token:      { title: 'กรุณาเข้าสู่ระบบ',       text: 'ยังไม่มี Token หรือ Token หมดอายุ',  icon: 'warning' },
+  auth_failed:   { title: 'หมดเวลาเซสชัน',          text: 'กรุณาเข้าสู่ระบบใหม่อีกครั้ง',       icon: 'warning' },
+  network_error: { title: 'ข้อผิดพลาดเครือข่าย',    text: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',    icon: 'error'   },
+};
 
+export function useErrorAlert() {
   useEffect(() => {
-    const error = searchParams.get('error');
-    
-    if (error) {
-      switch (error) {
-        case 'no_token':
-          showAlert('กรุณาเข้าสู่ระบบ', 'ยังไม่มี Token หรือ Token หมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'warning');
-          break;
-        case 'auth_failed':
-          showAlert('หมดเวลาเซสชัน', 'กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'warning');
-          break;
-        case 'network_error':
-          showAlert('ข้อผิดพลาดเครือข่าย', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
-          break;
-        default:
-          showAlert('ไม่มีสิทธิ์เข้าถึง', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้', 'error');
-      }
-      
-      // ลบ error parameter จาก URL
-      const newUrl = new URL(window.location.href);
-      newUrl.searchParams.delete('error');
-      router.replace(newUrl.pathname + newUrl.search, { scroll: false });
-    }
-  }, [searchParams, router]);
+    const error = new URLSearchParams(window.location.search).get('error');
+    if (!error) return;
+
+    const msg = ERROR_MESSAGES[error]
+      ?? { title: 'ไม่มีสิทธิ์เข้าถึง', text: 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้', icon: 'error' as const };
+
+    showAlert(msg.title, msg.text, msg.icon);
+
+    // ลบ ?error= ออกจาก URL โดยไม่ reload
+    const url = new URL(window.location.href);
+    url.searchParams.delete('error');
+    window.history.replaceState(null, '', url.toString());
+  }, []);
 }

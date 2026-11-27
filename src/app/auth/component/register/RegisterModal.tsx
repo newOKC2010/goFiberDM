@@ -4,10 +4,29 @@ import { useState } from 'react';
 import { Modal } from '@/components/modal/mainModal';
 import { Button } from '@/components/buttonClick/mainButton';
 import { InputText } from '@/components/input/text/mainInputText';
+import Dropdown from '@/components/dropdown/mainDropdown';
+import { DropdownOption } from '@/components/dropdown/handler/TYPE';
 import { RegisterModalProps, RegisterRequest, RegisterErrors } from '@/app/auth/component/register/utils/types';
 import { handleRegisterSubmit, emptyErrors } from '@/app/auth/component/register/handler/handlerRegister';
 
 const THAI_REGEX = /^[ก-๙.\s]/;
+
+// ─── birth date options ───────────────────────────────────────
+const DAYS: DropdownOption[] = Array.from({ length: 31 }, (_, i) => {
+  const v = String(i + 1).padStart(2, '0');
+  return { value: v, label: v };
+});
+
+const MONTHS: DropdownOption[] = [
+  'มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+  'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'
+].map((m, i) => ({ value: String(i + 1).padStart(2, '0'), label: m }));
+
+const CURRENT_BE = new Date().getFullYear() + 543; // ปี พ.ศ. ปัจจุบัน
+const YEARS: DropdownOption[] = Array.from(
+  { length: CURRENT_BE - 2300 + 1 },
+  (_, i) => { const y = CURRENT_BE - i; return { value: String(y), label: String(y) }; }
+);
 
 const initForm = (): RegisterRequest => ({
   cid: '', first_name: '', last_name: '',
@@ -19,6 +38,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
   const [form, setForm]       = useState<RegisterRequest>(initForm);
   const [errors, setErrors]   = useState<RegisterErrors>(emptyErrors);
   const [loading, setLoading] = useState(false);
+  const [birth, setBirth]     = useState({ day: '', month: '', year: '' });
 
   const set = (field: keyof RegisterRequest) =>
     (val: string) => {
@@ -26,11 +46,20 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
       setErrors(e => ({ ...e, [field]: '' }));
     };
 
-  const handleClose = () => { setForm(initForm); setErrors(emptyErrors()); onClose(); };
+  const handleClose = () => {
+    setForm(initForm);
+    setErrors(emptyErrors());
+    setBirth({ day: '', month: '', year: '' });
+    onClose();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await handleRegisterSubmit(form, setErrors, setLoading, handleClose);
+    // backend expects ค.ศ. (CE) — แปลง พ.ศ. → ค.ศ. ตอนส่ง
+    const birth_date = birth.day && birth.month && birth.year
+      ? `${birth.day}-${birth.month}-${parseInt(birth.year) - 543}`
+      : '';
+    await handleRegisterSubmit({ ...form, birth_date }, setErrors, setLoading, handleClose);
   };
 
   return (
@@ -59,8 +88,8 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
           {errors.cid && <p className="text-xs text-red-500 font-bold ml-1">{errors.cid}</p>}
         </div>
 
-        {/* ชื่อ / นามสกุล */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* ชื่อ / นามสกุล — stack บน mobile, 2col บน sm+ */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="space-y-1">
             <label className="text-xs font-bold text-gray-700 ml-1">ชื่อ</label>
             <InputText type="text" icon="person" value={form.first_name}
@@ -79,32 +108,29 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
           </div>
         </div>
 
-        {/* เพศ / วันเกิด */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* เพศ / วันเกิด — stack บน mobile, 2col บน sm+ */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-700 ml-1">เพศ</label>
-            <select
-              value={form.gender} disabled={loading}
-              onChange={e => set('gender')(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
-            >
-              <option value="ชาย">ชาย</option>
-              <option value="หญิง">หญิง</option>
-            </select>
+            <label className="text-xs font-bold text-gray-700 ml-1 cursor-pointer">เพศ</label>
+            <Dropdown
+              options={[
+                { value: 'ชาย',   label: 'ชาย' },
+                { value: 'หญิง', label: 'หญิง' },
+              ] as DropdownOption[]}
+              value={form.gender}
+              onChange={set('gender')}
+              placeholder="เลือกเพศ"
+              inModal
+            />
             {errors.gender && <p className="text-xs text-red-500 font-bold ml-1">{errors.gender}</p>}
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-700 ml-1">วันเกิด (DD-MM-YYYY)</label>
-            <InputText type="text" inputMode="numeric" icon="cake"
-              value={form.birth_date} placeholder="เช่น 01-01-2000" disabled={loading}
-              onChange={e => {
-                let v = e.target.value.replace(/[^\d-]/g, '');
-                // auto-insert dash
-                if (v.length === 2 && !v.includes('-')) v += '-';
-                else if (v.length === 5 && v.split('-').length === 2) v += '-';
-                set('birth_date')(v.slice(0, 10));
-              }}
-            />
+          <div className="space-y-1 col-span-full">
+            <label className="text-xs font-bold text-gray-700 ml-1">วันเกิด</label>
+            <div className="grid grid-cols-3 gap-1">
+              <Dropdown options={DAYS}   value={birth.day}   onChange={v => setBirth(b => ({...b, day:   v}))} placeholder="วัน"   inModal searchable />
+              <Dropdown options={MONTHS} value={birth.month} onChange={v => setBirth(b => ({...b, month: v}))} placeholder="เดือน" inModal searchable />
+              <Dropdown options={YEARS}  value={birth.year}  onChange={v => setBirth(b => ({...b, year:  v}))} placeholder="ปี"    inModal searchable />
+            </div>
             {errors.birth_date && <p className="text-xs text-red-500 font-bold ml-1">{errors.birth_date}</p>}
           </div>
         </div>
@@ -132,14 +158,16 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
         {/* ประเภทผู้ใช้ */}
         <div className="space-y-1">
           <label className="text-xs font-bold text-gray-700 ml-1">ประเภทผู้ใช้</label>
-          <select
-            value={form.role} disabled={loading}
-            onChange={e => set('role')(e.target.value)}
-            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
-          >
-            <option value="patient">ผู้ป่วย</option>
-            <option value="staff">เจ้าหน้าที่</option>
-          </select>
+          <Dropdown
+            options={[
+              { value: 'patient', label: 'ผู้ป่วย' },
+              { value: 'staff',   label: 'เจ้าหน้าที่' },
+            ] as DropdownOption[]}
+            value={form.role}
+            onChange={set('role')}
+            placeholder="เลือกประเภท"
+            inModal
+          />
           {errors.role && <p className="text-xs text-red-500 font-bold ml-1">{errors.role}</p>}
         </div>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface MenuItem {
   name: string;
@@ -15,17 +15,22 @@ interface SidebarMenuProps {
 }
 
 export default function SidebarMenu({ menus, currentPath, onMenuClick }: SidebarMenuProps) {
-  const [openMenus, setOpenMenus] = useState<string[]>([]);
+  const [openMenus, setOpenMenus] = useState<string[]>(
+    () => menus.filter(m => m.children?.some(c => c.path === currentPath)).map(m => m.name)
+  );
 
-  const toggleMenu = (name: string) => {
-    setOpenMenus(prev =>
-      prev.includes(name) ? prev.filter(m => m !== name) : [...prev, name]
-    );
-  };
+  // auto-open menu ที่มี child active ตอน path เปลี่ยน (กรณี remount)
+  useEffect(() => {
+    const active = menus.find(m => m.children?.some(c => c.path === currentPath))?.name;
+    if (active) setOpenMenus(prev => prev.includes(active) ? prev : [...prev, active]);
+  }, [currentPath]);
 
-  const isActive = (path?: string) => path === currentPath;
-  const isChildActive = (children?: MenuItem[]) =>
-    children?.some(child => child.path === currentPath);
+  const toggleMenu = (name: string) =>
+    setOpenMenus(prev => prev.includes(name) ? prev.filter(m => m !== name) : [...prev, name]);
+
+  const isActive      = (path?: string)   => path === currentPath;
+  const isChildActive = (children?: MenuItem[]) => children?.some(c => c.path === currentPath);
+  const isOpen        = (menu: MenuItem)  => openMenus.includes(menu.name);
 
   return (
     <nav className="flex-1 overflow-y-auto p-4 space-y-2">
@@ -35,9 +40,9 @@ export default function SidebarMenu({ menus, currentPath, onMenuClick }: Sidebar
             onClick={() => menu.children ? toggleMenu(menu.name) : menu.path && onMenuClick(menu.path)}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 cursor-pointer
               ${isActive(menu.path) || isChildActive(menu.children)
-                ? 'bg-indigo-50 text-indigo-600 shadow-sm'
-                : 'text-gray-600 hover:bg-indigo-50/50 hover:scale-105 hover:shadow-md'
-            }`}
+                ? 'bg-emerald-100 text-emerald-700 shadow-sm'
+                : 'text-gray-600 hover:bg-emerald-50/50 hover:scale-105 hover:shadow-md'
+              }`}
           >
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'wght' 700" }}>
               {menu.icon}
@@ -45,7 +50,7 @@ export default function SidebarMenu({ menus, currentPath, onMenuClick }: Sidebar
             <span className="flex-1 text-left">{menu.name}</span>
             {menu.children && (
               <span className="material-symbols-outlined text-sm">
-                {openMenus.includes(menu.name) ? 'expand_less' : 'expand_more'}
+                {isOpen(menu) ? 'expand_less' : 'expand_more'}
               </span>
             )}
           </button>
@@ -53,7 +58,7 @@ export default function SidebarMenu({ menus, currentPath, onMenuClick }: Sidebar
           {menu.children && (
             <div
               className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                openMenus.includes(menu.name) ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                isOpen(menu) ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
               }`}
             >
               <div className="mt-1 ml-4 space-y-1">
@@ -63,8 +68,8 @@ export default function SidebarMenu({ menus, currentPath, onMenuClick }: Sidebar
                     onClick={() => child.path && onMenuClick(child.path)}
                     className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg font-bold text-sm transition-all duration-200 cursor-pointer
                       ${isActive(child.path)
-                        ? 'bg-indigo-50 text-indigo-600'
-                        : 'text-gray-500 hover:bg-indigo-50/50'
+                        ? 'bg-emerald-100 text-emerald-700 shadow-sm'
+                        : 'text-gray-500 hover:bg-emerald-50/50'
                     }`}
                   >
                     <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'wght' 700" }}>

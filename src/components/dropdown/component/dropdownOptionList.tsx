@@ -36,6 +36,12 @@ export default function OptionsList({
             style={getMobileTouchStyles()}
           >
             <div className="flex items-center gap-2 break-words leading-relaxed">
+              {option.icon && (
+                <span className="material-symbols-outlined text-base flex-shrink-0"
+                  style={{ fontVariationSettings: "'wght' 600" }}>
+                  {option.icon}
+                </span>
+              )}
               {option.color && (
                 <span className={`w-3 h-3 rounded-full flex-shrink-0 ${option.color}`}></span>
               )}
