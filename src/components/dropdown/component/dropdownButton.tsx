@@ -39,7 +39,7 @@ export default function DropdownButton({
           {selectedOption?.color && (
             <span className={`w-3 h-3 rounded-full ${selectedOption.color}`}></span>
           )}
-          <span className={`font-bold ${selectedOption ? "text-gray-900" : "text-gray-500"}`}>
+          <span className={`font-bold whitespace-nowrap ${selectedOption ? "text-gray-900" : "text-gray-500"}`}>
             {selectedOption ? selectedOption.label : placeholder}
           </span>
         </div>

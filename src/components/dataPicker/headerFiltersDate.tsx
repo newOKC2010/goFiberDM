@@ -14,7 +14,7 @@ import {
   isToday
 } from './handler/datePickerHandlers'
 
-export default function HeaderFiltersDate({ selectedDate, onDateChange, closeCalendar }: DatePickerProps) {
+export default function HeaderFiltersDate({ selectedDate, onDateChange, closeCalendar, label = 'วันที่' }: DatePickerProps) {
     const [showCalendar, setShowCalendar] = useState(false)
     const [currentDate, setCurrentDate] = useState(new Date())
     const calendarRef = useRef<HTMLDivElement>(null)
@@ -67,7 +67,7 @@ export default function HeaderFiltersDate({ selectedDate, onDateChange, closeCal
                     fontVariationSettings: "'wght' 700"
                 }}
                 >calendar_month</span>
-                วันที่
+                {label}
             </label>
             
             <button

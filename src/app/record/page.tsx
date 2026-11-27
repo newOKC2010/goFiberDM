@@ -1,9 +1,10 @@
-import ComingSoon from '@/components/layout/ComingSoon';
+import { Suspense } from 'react'
+import RecordView from './RecordView'
 
 export default function RecordPage() {
-  return <ComingSoon
-    title="ประวัติของฉัน"
-    icon="list_alt"
-    description="บันทึกค่าน้ำตาลและความดันโลหิตของคุณ"
-  />;
+  return (
+    <Suspense>
+      <RecordView />
+    </Suspense>
+  )
 }

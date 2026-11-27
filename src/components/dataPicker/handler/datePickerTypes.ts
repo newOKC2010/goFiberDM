@@ -4,6 +4,7 @@ export interface DatePickerProps {
   selectedDate: string
   onDateChange: (date: string) => void
   closeCalendar?: number
+  label?: string
 }
 
 export interface YearSelectorProps {
