@@ -14,6 +14,7 @@ interface Props {
   loading: boolean
   onPageChange: (p: number) => void
   onLimitChange: (n: number) => void
+  onEdit: (r: RecordItem) => void
 }
 
 const columns = [
@@ -31,7 +32,7 @@ const columns = [
   { key: 'recorded_by', label: 'บันทึกโดย',       render: (r: RecordItem) => r.recorded_by },
 ]
 
-export default function RecordTable({ data, total, page, limit, loading, onPageChange, onLimitChange }: Props) {
+export default function RecordTable({ data, total, page, limit, loading, onPageChange, onLimitChange, onEdit }: Props) {
   const totalPages = Math.max(1, Math.ceil(total / limit))
 
   return (
@@ -55,6 +56,7 @@ export default function RecordTable({ data, total, page, limit, loading, onPageC
       </div>
 
       <Table columns={columns} data={data} loading={loading} getItemId={r => r.id}
+        onEdit={onEdit}
         getRowClassName={r => isAbnormal(r) ? 'bg-red-50 hover:bg-red-100' : ''} />
       {!loading && data.length > 0 && (
         <div className="px-4 py-3 border-t border-gray-100">

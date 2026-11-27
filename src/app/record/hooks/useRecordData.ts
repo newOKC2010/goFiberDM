@@ -70,10 +70,11 @@ export function useRecordData() {
   const reset  = () => { setPending(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); setPage(1); setCloseCal(c => c + 1) }
   const setPageSize = (n: number) => { setLimit(n); setPage(1) }
   const updatePending = (patch: Partial<Filters>) => setPending(f => ({ ...f, ...patch }))
+  const refetch = () => fetchData(page, limit, filters)
 
   return {
     data, total, page, limit, loading,
     filters, pending, closeCal,
-    search, reset, setPage, setPageSize, updatePending,
+    search, reset, setPage, setPageSize, updatePending, refetch,
   }
 }

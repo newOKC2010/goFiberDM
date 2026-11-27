@@ -59,9 +59,10 @@ export default function TableActions<T>({
       )}
       {onEdit && (
         <button onClick={() => onEdit(item)}
-          className="p-2 text-amber-500 rounded-xl cursor-pointer"
+          className="p-2 text-amber-600 rounded-xl cursor-pointer"
           title="แก้ไข">
-          <span className="material-symbols-outlined text-2xl">edit</span>
+          <span className="material-symbols-outlined text-2xl"
+            style={{ fontVariationSettings: "'wght' 700" }}>edit</span>
         </button>
       )}
       {onPrint && (
