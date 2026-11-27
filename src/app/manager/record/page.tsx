@@ -1,9 +1,10 @@
-import ComingSoon from '@/components/layout/ComingSoon';
+import { Suspense } from 'react'
+import StaffRecordView from './StaffRecordView'
 
 export default function ManagerRecordPage() {
-  return <ComingSoon
-    title="รายการบันทึกทั้งหมด"
-    icon="format_list_bulleted"
-    description="ดูบันทึกสุขภาพของผู้ป่วยทั้งหมด"
-  />;
+  return (
+    <Suspense>
+      <StaffRecordView />
+    </Suspense>
+  )
 }
