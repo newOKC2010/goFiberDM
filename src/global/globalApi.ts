@@ -8,8 +8,9 @@ export const API_ENDPOINTS = {
     STATUS:      '/status',
   },
   USERS: {
-    LIST:   '/users',
-    UPDATE: '/users',    // PATCH /users/:id
+    LIST:     '/users',
+    UPDATE:   '/users',           // PATCH /users/:id
+    REGISTER: '/users-register',  // staff/admin ลงทะเบียนผู้ป่วย
   },
   RECORD: {
     PATIENT_VIEW:   '/record/patient/myself',
