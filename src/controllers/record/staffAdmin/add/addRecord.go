@@ -32,10 +32,10 @@ func Add(c *fiber.Ctx) error {
 		return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
 	}
 	if patient == nil {
-		return c.Status(404).JSON(utils.Response{Success: false, Message: "ไม่พบผู้ป่วย cid นี้"})
+		return c.Status(404).JSON(utils.Response{Success: false, Message: "ไม่พบผู้ป่วย cid นี้ กรุณาตรวจสอบข้อมูล หรือลงทะเบียนผู้ป่วยก่อน"})
 	}
 	if patient.Role != "patient" || !patient.IsActive {
-		return c.Status(403).JSON(utils.Response{Success: false, Message: "เพิ่มข้อมูลได้เฉพาะผู้ป่วยที่ใช้งานอยู่เท่านั้น"})
+		return c.Status(403).JSON(utils.Response{Success: false, Message: "เพิ่มข้อมูลได้เฉพาะที่เป็นผู้ป่วยเท่านั้น"})
 	}
 
 	recAt, err := service.Insert(patient.ID, claims.ID, req)

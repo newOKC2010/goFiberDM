@@ -58,7 +58,7 @@ Response: `{ "success": true, "message": "เข้าสู่ระบบส�
 Response: `{ "success": true, "user": { "id": 1, "email": "somchai@mail.com", "role": "patient" } }`
 
 ## POST /users-register
-body เหมือน register แต่ไม่มี `role` (fix `patient`, ใช้งานได้ทันที, ไม่แจ้ง admin)
+body เหมือน register แต่ไม่มี `role` (fix `patient`, ใช้งานได้ทันที, ไม่แจ้ง admin) และไม่มี `email`
 
 Response: `{ "success": true, "message": "เพิ่มข้อมูลผู้ป่วยสำเร็จ" }`
 

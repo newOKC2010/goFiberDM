@@ -8,8 +8,7 @@ import (
 
 // ใช้ query เดียวกับ register
 var (
-	EmailExists = regService.EmailExists
-	FindByCID   = regService.FindByCID
+	FindByCID = regService.FindByCID
 )
 
 // staff ลงให้ → role='patient' เสมอ, is_active=true (ไม่ต้องรออนุมัติ)
@@ -21,7 +20,6 @@ func toRegisterRequest(req utils.CreateRequest) regUtils.RegisterRequest {
 		Gender:    req.Gender,
 		BirthDate: req.BirthDate,
 		Phone:     req.Phone,
-		Email:     req.Email,
 		Role:      "patient",
 	}
 }

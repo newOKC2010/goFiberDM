@@ -7,7 +7,6 @@ type CreateRequest struct {
 	Gender    string `json:"gender"`     // required: 'ชาย' | 'หญิง'
 	BirthDate string `json:"birth_date"` // required: DD-MM-YYYY
 	Phone     string `json:"phone"`      // required: 10 หลัก
-	Email     string `json:"email"`      // optional — ปกติ staff ไม่ใส่
 }
 
 type Response struct {

@@ -19,15 +19,11 @@ func Create(c *fiber.Ctx) error {
 
 	req.FirstName = strings.TrimSpace(req.FirstName)
 	req.LastName = strings.TrimSpace(req.LastName)
-	req.Email = strings.TrimSpace(req.Email)
 	req.CID = strings.TrimSpace(req.CID)
 	req.Phone = strings.TrimSpace(req.Phone)
 
 	if req.FirstName == "" || req.LastName == "" {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: "กรุณาระบุชื่อ-นามสกุล"})
-	}
-	if msg := handler.ValidateEmail(req.Email); msg != "" {
-		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
 	}
 	if msg := handler.ValidateGender(req.Gender); msg != "" {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
@@ -41,15 +37,6 @@ func Create(c *fiber.Ctx) error {
 	req.BirthDate = handler.ToISODate(req.BirthDate)
 	if msg := handler.ValidatePhone(req.Phone); msg != "" {
 		return c.Status(400).JSON(utils.Response{Success: false, Message: msg})
-	}
-
-	// email ซ้ำ → reject (เฉพาะตอนที่ใส่มา)
-	if req.Email != "" {
-		if exists, err := service.EmailExists(req.Email); err != nil {
-			return c.Status(500).JSON(utils.Response{Success: false, Message: "ระบบขัดข้อง"})
-		} else if exists {
-			return c.Status(409).JSON(utils.Response{Success: false, Message: "email นี้ถูกใช้งานแล้ว"})
-		}
 	}
 
 	// ตรวจ cid
