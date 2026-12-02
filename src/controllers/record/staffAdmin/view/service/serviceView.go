@@ -62,7 +62,8 @@ func GetRecords(f utils.Filter, mineOnly bool, userID int64) ([]utils.RecordRow,
 		SELECT
 			r.id, r.recorded_at,
 			r.blood_sugar, r.meal_timing,
-			r.systolic, r.diastolic, r.pulse, r.note,
+			r.systolic, r.diastolic, r.pulse,
+			r.weight, r.waist, r.note,
 			rec.first_name || ' ' || rec.last_name AS recorded_by,
 			p.first_name || ' ' || p.last_name  AS patient_name,
 			p.cid AS patient_cid
@@ -84,7 +85,8 @@ func GetRecords(f utils.Filter, mineOnly bool, userID int64) ([]utils.RecordRow,
 		if err := rows.Scan(
 			&row.ID, &recAt,
 			&row.BloodSugar, &row.MealTiming,
-			&row.Systolic, &row.Diastolic, &row.Pulse, &row.Note,
+			&row.Systolic, &row.Diastolic, &row.Pulse,
+			&row.Weight, &row.Waist, &row.Note,
 			&row.RecordedBy, &row.PatientName, &row.PatientCID,
 		); err != nil {
 			return nil, 0, err

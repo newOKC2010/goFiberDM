@@ -9,6 +9,8 @@ type RecordRow struct {
 	Systolic    *int     `json:"systolic"`               // nullable
 	Diastolic   *int     `json:"diastolic"`              // nullable
 	Pulse       *int     `json:"pulse"`                  // nullable
+	Weight      *float64 `json:"weight"`                 // nullable: น้ำหนัก (kg)
+	Waist       *float64 `json:"waist"`                  // nullable: รอบเอว (cm)
 	Note        *string  `json:"note"`                   // nullable
 	RecordedBy  string   `json:"recorded_by"`            // "ชื่อ นามสกุล" ผู้กรอก
 	PatientName string   `json:"patient_name,omitempty"` // เฉพาะ staff view

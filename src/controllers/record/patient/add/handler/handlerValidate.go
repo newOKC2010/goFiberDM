@@ -4,8 +4,9 @@ import utils "dm_backend/src/controllers/record/patient/add/utils"
 
 // Validate — ตรวจ request ก่อน insert
 func Validate(req utils.AddRequest) string {
-	if req.BloodSugar == nil && req.Systolic == nil && req.Pulse == nil {
-		return "กรุณาระบุค่าน้ำตาลหรือความดันอย่างน้อยหนึ่งค่า"
+	if req.BloodSugar == nil && req.Systolic == nil && req.Pulse == nil &&
+		req.Weight == nil && req.Waist == nil {
+		return "กรุณาระบุค่าสุขภาพอย่างน้อยหนึ่งค่า"
 	}
 	if req.BloodSugar != nil && req.MealTiming == nil {
 		return "กรุณาระบุช่วงมื้ออาหาร (meal_timing)"
@@ -29,6 +30,12 @@ func Validate(req utils.AddRequest) string {
 		if c.val != nil && (*c.val <= 0 || *c.val > 999) {
 			return c.msg + "ต้องเป็นตัวเลข 1-999"
 		}
+	}
+	if req.Weight != nil && (*req.Weight <= 0 || *req.Weight > 500) {
+		return "น้ำหนักต้องเป็นตัวเลข 1-500"
+	}
+	if req.Waist != nil && (*req.Waist <= 0 || *req.Waist > 300) {
+		return "รอบเอวต้องเป็นตัวเลข 1-300"
 	}
 	return ""
 }

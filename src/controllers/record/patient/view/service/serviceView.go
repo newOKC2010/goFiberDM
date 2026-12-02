@@ -46,7 +46,8 @@ func GetRecords(userID int64, f utils.Filter) ([]utils.RecordRow, int, error) {
 		SELECT
 			r.id, r.recorded_at,
 			r.blood_sugar, r.meal_timing,
-			r.systolic, r.diastolic, r.pulse, r.note,
+			r.systolic, r.diastolic, r.pulse,
+			r.weight, r.waist, r.note,
 			u.first_name || ' ' || u.last_name AS recorded_by
 		FROM dm_record r
 		JOIN dm_user u ON u.id = r.recorded_by
@@ -65,7 +66,8 @@ func GetRecords(userID int64, f utils.Filter) ([]utils.RecordRow, int, error) {
 		if err := rows.Scan(
 			&row.ID, &recAt,
 			&row.BloodSugar, &row.MealTiming,
-			&row.Systolic, &row.Diastolic, &row.Pulse, &row.Note,
+			&row.Systolic, &row.Diastolic, &row.Pulse,
+			&row.Weight, &row.Waist, &row.Note,
 			&row.RecordedBy,
 		); err != nil {
 			return nil, 0, err

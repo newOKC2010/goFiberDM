@@ -44,10 +44,16 @@ func CreateTables(db *sql.DB) error {
 		systolic    SMALLINT CHECK (systolic > 0),
 		diastolic   SMALLINT CHECK (diastolic > 0),
 		pulse       SMALLINT CHECK (pulse > 0),
+		weight      NUMERIC(5,1) CHECK (weight > 0),           -- น้ำหนัก (kg)
+		waist       NUMERIC(5,1) CHECK (waist > 0),            -- รอบเอว (cm)
 		note        TEXT,
 		deleted_at  TIMESTAMPTZ,
 		deleted_by  BIGINT REFERENCES dm_user(id)
 	);
+
+	-- เพิ่ม column ให้ตาราง dm_record ที่สร้างไว้ก่อนหน้า
+	ALTER TABLE dm_record ADD COLUMN IF NOT EXISTS weight NUMERIC(5,1) CHECK (weight > 0);
+	ALTER TABLE dm_record ADD COLUMN IF NOT EXISTS waist  NUMERIC(5,1) CHECK (waist > 0);
 
 	-- ปรับ column ให้ตารางที่สร้างไว้ก่อนหน้า
 	ALTER TABLE dm_user DROP COLUMN IF EXISTS requested_role;

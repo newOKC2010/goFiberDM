@@ -7,7 +7,8 @@ import utils "dm_backend/src/controllers/record/patient/add/utils"
 func Validate(req utils.AddRequest) string {
 	if req.BloodSugar == nil && req.MealTiming == nil &&
 		req.Systolic == nil && req.Diastolic == nil &&
-		req.Pulse == nil && req.Note == nil {
+		req.Pulse == nil && req.Weight == nil && req.Waist == nil &&
+		req.Note == nil {
 		return "กรุณาระบุ field ที่ต้องการแก้ไขอย่างน้อยหนึ่งค่า"
 	}
 	if req.MealTiming != nil && *req.MealTiming != "before_meal" && *req.MealTiming != "after_meal" {
@@ -26,6 +27,12 @@ func Validate(req utils.AddRequest) string {
 		if c.val != nil && (*c.val <= 0 || *c.val > 999) {
 			return c.msg + "ต้องเป็นตัวเลข 1-999"
 		}
+	}
+	if req.Weight != nil && (*req.Weight <= 0 || *req.Weight > 500) {
+		return "น้ำหนักต้องเป็นตัวเลข 1-500"
+	}
+	if req.Waist != nil && (*req.Waist <= 0 || *req.Waist > 300) {
+		return "รอบเอวต้องเป็นตัวเลข 1-300"
 	}
 	return ""
 }
