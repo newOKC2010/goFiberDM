@@ -74,7 +74,8 @@ const ADMIN_MENUS = [
 function getMenus(role?: string) {
   if (role === 'admin')   return ADMIN_MENUS;
   if (role === 'staff')   return STAFF_MENUS;
-  return PATIENT_MENUS;
+  if (role === 'patient') return PATIENT_MENUS;
+  return []; // role ยังไม่โหลด → ไม่แสดงเมนู (กันเมนูผิด flash ตอน refresh)
 }
 
 interface SidebarProps {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { checkAuth } from '@/global/globalAuth'
 import { useRecordData } from './hooks/useRecordData'
 import RecordFilters from './components/RecordFilters'
 import RecordTable from './components/RecordTable'
@@ -23,7 +24,7 @@ export default function RecordView() {
           </div>
         </div>
         <button
-          onClick={() => { setEditing(null); setShowForm(true) }}
+          onClick={async () => { if (await checkAuth()) { setEditing(null); setShowForm(true) } }}
           className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-emerald-500 hover:bg-emerald-600 rounded-xl shadow-sm transition-colors cursor-pointer">
           <span className="material-symbols-outlined text-lg">add</span>
           บันทึกข้อมูล
@@ -46,7 +47,7 @@ export default function RecordView() {
         loading={r.loading}
         onPageChange={r.setPage}
         onLimitChange={r.setPageSize}
-        onEdit={item => { setEditing(item); setShowForm(true) }}
+        onEdit={async item => { if (await checkAuth()) { setEditing(item); setShowForm(true) } }}
       />
 
       <RecordFormModal

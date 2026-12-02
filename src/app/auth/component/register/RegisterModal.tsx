@@ -79,7 +79,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
 
         {/* CID */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-gray-700 ml-1">เลขบัตรประชาชน</label>
+          <label className="text-xs font-bold text-gray-700 ml-1">เลขบัตรประชาชน <span className="text-red-500">*</span></label>
           <InputText type="text" inputMode="numeric" icon="badge"
             value={form.cid} disabled={loading} maxLength={13}
             placeholder="เลขบัตรประชาชน 13 หลัก"
@@ -91,7 +91,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
         {/* ชื่อ / นามสกุล — stack บน mobile, 2col บน sm+ */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-700 ml-1">ชื่อ</label>
+            <label className="text-xs font-bold text-gray-700 ml-1">ชื่อ <span className="text-red-500">*</span></label>
             <InputText type="text" icon="person" value={form.first_name}
               placeholder="ชื่อ (ภาษาไทย)" disabled={loading}
               onChange={e => set('first_name')(e.target.value.replace(/[^ก-๙.\s]/g, ''))}
@@ -99,7 +99,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
             {errors.first_name && <p className="text-xs text-red-500 font-bold ml-1">{errors.first_name}</p>}
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-700 ml-1">นามสกุล</label>
+            <label className="text-xs font-bold text-gray-700 ml-1">นามสกุล <span className="text-red-500">*</span></label>
             <InputText type="text" icon="person" value={form.last_name}
               placeholder="นามสกุล (ภาษาไทย)" disabled={loading}
               onChange={e => set('last_name')(e.target.value.replace(/[^ก-๙.\s]/g, ''))}
@@ -111,7 +111,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
         {/* เพศ / วันเกิด — stack บน mobile, 2col บน sm+ */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-700 ml-1 cursor-pointer">เพศ</label>
+            <label className="text-xs font-bold text-gray-700 ml-1 cursor-pointer">เพศ <span className="text-red-500">*</span></label>
             <Dropdown
               options={[
                 { value: 'ชาย',   label: 'ชาย' },
@@ -125,7 +125,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
             {errors.gender && <p className="text-xs text-red-500 font-bold ml-1">{errors.gender}</p>}
           </div>
           <div className="space-y-1 col-span-full">
-            <label className="text-xs font-bold text-gray-700 ml-1">วันเกิด</label>
+            <label className="text-xs font-bold text-gray-700 ml-1">วันเกิด <span className="text-red-500">*</span></label>
             <div className="grid grid-cols-3 gap-1">
               <Dropdown options={DAYS}   value={birth.day}   onChange={v => setBirth(b => ({...b, day:   v}))} placeholder="วัน"   inModal searchable />
               <Dropdown options={MONTHS} value={birth.month} onChange={v => setBirth(b => ({...b, month: v}))} placeholder="เดือน" inModal searchable />
@@ -137,7 +137,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
 
         {/* เบอร์โทร */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-gray-700 ml-1">เบอร์โทรศัพท์</label>
+          <label className="text-xs font-bold text-gray-700 ml-1">เบอร์โทรศัพท์ <span className="text-red-500">*</span></label>
           <InputText type="text" inputMode="numeric" icon="phone"
             value={form.phone} placeholder="0812345678" disabled={loading} maxLength={10}
             onChange={e => set('phone')(e.target.value.replace(/\D/g, '').slice(0, 10))}
@@ -147,7 +147,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
 
         {/* อีเมล */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-gray-700 ml-1">อีเมล</label>
+          <label className="text-xs font-bold text-gray-700 ml-1">อีเมล <span className="text-red-500">*</span></label>
           <InputText type="text" icon="mail"
             value={form.email} placeholder="name@example.com" disabled={loading}
             onChange={e => set('email')(e.target.value)}
@@ -157,7 +157,7 @@ export const RegisterModal = ({ isOpen, onClose }: RegisterModalProps) => {
 
         {/* ประเภทผู้ใช้ */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-gray-700 ml-1">ประเภทผู้ใช้</label>
+          <label className="text-xs font-bold text-gray-700 ml-1">ประเภทผู้ใช้ <span className="text-red-500">*</span></label>
           <Dropdown
             options={[
               { value: 'patient', label: 'ผู้ป่วย' },

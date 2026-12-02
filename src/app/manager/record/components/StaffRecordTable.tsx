@@ -14,6 +14,7 @@ interface Props {
   loading: boolean
   onPageChange: (p: number) => void
   onLimitChange: (n: number) => void
+  onEdit?: (r: StaffRecordItem) => void
 }
 
 const columns = [
@@ -29,11 +30,13 @@ const columns = [
       <span className={isBpAbnormal(r.systolic, r.diastolic) ? 'text-red-600' : ''}>{r.systolic}/{r.diastolic}</span>
     ) : '-' },
   { key: 'pulse',        label: 'ชีพจร (bpm)',      render: (r: StaffRecordItem) => r.pulse ?? '-' },
+  { key: 'weight',       label: 'น้ำหนัก (kg)',      render: (r: StaffRecordItem) => r.weight ?? '-' },
+  { key: 'waist',        label: 'รอบเอว (cm)',       render: (r: StaffRecordItem) => r.waist ?? '-' },
   { key: 'note',         label: 'หมายเหตุ',         render: (r: StaffRecordItem) => r.note ?? '-' },
   { key: 'recorded_by',  label: 'บันทึกโดย',        render: (r: StaffRecordItem) => r.recorded_by },
 ]
 
-export default function StaffRecordTable({ data, total, page, limit, loading, onPageChange, onLimitChange }: Props) {
+export default function StaffRecordTable({ data, total, page, limit, loading, onPageChange, onLimitChange, onEdit }: Props) {
   const totalPages = Math.max(1, Math.ceil(total / limit))
 
   return (
@@ -56,6 +59,7 @@ export default function StaffRecordTable({ data, total, page, limit, loading, on
       </div>
 
       <Table columns={columns} data={data} loading={loading} getItemId={r => r.id}
+        onEdit={onEdit}
         getRowClassName={r => isAbnormal(r) ? 'bg-red-50 hover:bg-red-100' : ''} />
       {!loading && data.length > 0 && (
         <div className="px-4 py-3 border-t border-gray-100">

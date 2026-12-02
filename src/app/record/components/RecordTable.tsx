@@ -28,6 +28,8 @@ const columns = [
       <span className={isBpAbnormal(r.systolic, r.diastolic) ? 'text-red-600' : ''}>{r.systolic}/{r.diastolic}</span>
     ) : '-' },
   { key: 'pulse',       label: 'ชีพจร (bpm)',     render: (r: RecordItem) => r.pulse ?? '-' },
+  { key: 'weight',      label: 'น้ำหนัก (kg)',     render: (r: RecordItem) => r.weight ?? '-' },
+  { key: 'waist',       label: 'รอบเอว (cm)',      render: (r: RecordItem) => r.waist ?? '-' },
   { key: 'note',        label: 'หมายเหตุ',        render: (r: RecordItem) => r.note ?? '-' },
   { key: 'recorded_by', label: 'บันทึกโดย',       render: (r: RecordItem) => r.recorded_by },
 ]

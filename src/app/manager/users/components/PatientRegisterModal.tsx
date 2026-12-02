@@ -7,7 +7,7 @@ import { InputText } from '@/components/input/text/mainInputText'
 import Dropdown from '@/components/dropdown/mainDropdown'
 import { DropdownOption } from '@/components/dropdown/handler/TYPE'
 import { API_BASE_URL, API_ENDPOINTS } from '@/global/globalApi'
-import { AuthToken } from '@/global/globalAuth'
+import { apiFetch, checkAuth } from '@/global/globalAuth'
 import { showAlert } from '@/global/globalSwal'
 
 interface Props {
@@ -85,16 +85,15 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
       gender, birth_date, phone,
     }
 
+    if (!(await checkAuth())) return
     setLoading(true)
     try {
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.USERS.REGISTER}`, {
+      const res = await apiFetch(`${API_BASE_URL}${API_ENDPOINTS.USERS.REGISTER}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${AuthToken.get() ?? ''}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
+      if (!res) return
       const json = await res.json().catch(() => null)
       if (res.ok && json?.success) {
         showAlert('สำเร็จ', json.message || 'เพิ่มข้อมูลผู้ป่วยสำเร็จ', 'success')
@@ -125,7 +124,7 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
 
         {/* CID */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-gray-700 ml-1">เลขบัตรประชาชน</label>
+          <label className="text-xs font-bold text-gray-700 ml-1">เลขบัตรประชาชน <span className="text-red-500">*</span></label>
           <InputText type="text" inputMode="numeric" icon="badge"
             value={form.cid} disabled={loading} maxLength={13}
             placeholder="เลขบัตรประชาชน 13 หลัก"
@@ -137,7 +136,7 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
         {/* ชื่อ / นามสกุล */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-700 ml-1">ชื่อ</label>
+            <label className="text-xs font-bold text-gray-700 ml-1">ชื่อ <span className="text-red-500">*</span></label>
             <InputText type="text" icon="person" value={form.first_name}
               placeholder="ชื่อ (ภาษาไทย)" disabled={loading}
               onChange={e => set('first_name')(e.target.value.replace(/[^ก-๙.\s]/g, ''))}
@@ -145,7 +144,7 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
             {errors.first_name && <p className="text-xs text-red-500 font-bold ml-1">{errors.first_name}</p>}
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-700 ml-1">นามสกุล</label>
+            <label className="text-xs font-bold text-gray-700 ml-1">นามสกุล <span className="text-red-500">*</span></label>
             <InputText type="text" icon="person" value={form.last_name}
               placeholder="นามสกุล (ภาษาไทย)" disabled={loading}
               onChange={e => set('last_name')(e.target.value.replace(/[^ก-๙.\s]/g, ''))}
@@ -157,7 +156,7 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
         {/* เพศ / วันเกิด */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-700 ml-1">เพศ</label>
+            <label className="text-xs font-bold text-gray-700 ml-1">เพศ <span className="text-red-500">*</span></label>
             <Dropdown
               options={[
                 { value: 'ชาย',  label: 'ชาย' },
@@ -171,7 +170,7 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
             {errors.gender && <p className="text-xs text-red-500 font-bold ml-1">{errors.gender}</p>}
           </div>
           <div className="space-y-1 col-span-full">
-            <label className="text-xs font-bold text-gray-700 ml-1">วันเกิด</label>
+            <label className="text-xs font-bold text-gray-700 ml-1">วันเกิด <span className="text-red-500">*</span></label>
             <div className="grid grid-cols-3 gap-1">
               <Dropdown options={DAYS}   value={birth.day}   onChange={v => setBirth(b => ({...b, day:   v}))} placeholder="วัน"   inModal searchable />
               <Dropdown options={MONTHS} value={birth.month} onChange={v => setBirth(b => ({...b, month: v}))} placeholder="เดือน" inModal searchable />
@@ -183,7 +182,7 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
 
         {/* เบอร์โทร */}
         <div className="space-y-1">
-          <label className="text-xs font-bold text-gray-700 ml-1">เบอร์โทรศัพท์</label>
+          <label className="text-xs font-bold text-gray-700 ml-1">เบอร์โทรศัพท์ <span className="text-red-500">*</span></label>
           <InputText type="text" inputMode="numeric" icon="phone"
             value={form.phone} placeholder="0812345678" disabled={loading} maxLength={10}
             onChange={e => set('phone')(e.target.value.replace(/\D/g, '').slice(0, 10))}

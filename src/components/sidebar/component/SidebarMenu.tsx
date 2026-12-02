@@ -19,11 +19,11 @@ export default function SidebarMenu({ menus, currentPath, onMenuClick }: Sidebar
     () => menus.filter(m => m.children?.some(c => c.path === currentPath)).map(m => m.name)
   );
 
-  // auto-open menu ที่มี child active ตอน path เปลี่ยน (กรณี remount)
+  // auto-open menu ที่มี child active ตอน path/menus เปลี่ยน (menus โหลดทีหลังตอน refresh)
   useEffect(() => {
     const active = menus.find(m => m.children?.some(c => c.path === currentPath))?.name;
     if (active) setOpenMenus(prev => prev.includes(active) ? prev : [...prev, active]);
-  }, [currentPath]);
+  }, [currentPath, menus]);
 
   const toggleMenu = (name: string) =>
     setOpenMenus(prev => prev.includes(name) ? prev.filter(m => m !== name) : [...prev, name]);

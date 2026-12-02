@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { API_BASE_URL, API_ENDPOINTS } from '@/global/globalApi'
-import { AuthToken } from '@/global/globalAuth'
+import { apiFetch, checkAuth } from '@/global/globalAuth'
 import { showAlert, showToast } from '@/global/globalSwal'
 import type { StaffRecordItem, StaffFilters } from '../types'
 import { EMPTY_FILTERS, toApiDate } from '../utils'
@@ -32,9 +32,8 @@ export function useStaffRecordData(endpoint: string = API_ENDPOINTS.RECORD.STAFF
     if (f.time_to)     q.set('time_to',     f.time_to)
     if (f.meal_timing) q.set('meal_timing', f.meal_timing)
     try {
-      const res = await fetch(`${API_BASE_URL}${endpoint}?${q}`, {
-        headers: { Authorization: `Bearer ${AuthToken.get() ?? ''}` },
-      })
+      const res = await apiFetch(`${API_BASE_URL}${endpoint}?${q}`)
+      if (!res) return
       const json = await res.json().catch(() => null)
       if (res.ok && json?.success) {
         setData(json.data); setTotal(json.total)
@@ -52,7 +51,8 @@ export function useStaffRecordData(endpoint: string = API_ENDPOINTS.RECORD.STAFF
 
   useEffect(() => { fetchData(page, limit, filters) }, [page, limit, filters, fetchData])
 
-  const search = () => {
+  const search = async () => {
+    if (!(await checkAuth())) return
     if (!Object.values(pending).some(v => v !== '')) {
       showAlert('ไม่ได้เลือกเงื่อนไข', 'กรุณาเลือกเงื่อนไขการค้นหาอย่างน้อย 1 อย่าง', 'warning')
       return
@@ -74,7 +74,10 @@ export function useStaffRecordData(endpoint: string = API_ENDPOINTS.RECORD.STAFF
     setPage(1)
     setCloseCal(c => c + 1)
   }
-  const reset  = () => { setPending(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); setPage(1); setCloseCal(c => c + 1) }
+  const reset  = async () => {
+    if (!(await checkAuth())) return
+    setPending(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); setPage(1); setCloseCal(c => c + 1)
+  }
   const setPageSize = (n: number) => { setLimit(n); setPage(1) }
   const updatePending = (patch: Partial<StaffFilters>) => setPending(f => ({ ...f, ...patch }))
   const refetch = () => fetchData(page, limit, filters)

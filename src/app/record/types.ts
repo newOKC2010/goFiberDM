@@ -6,6 +6,8 @@ export interface RecordItem {
   systolic: number | null
   diastolic: number | null
   pulse: number | null
+  weight: number | null
+  waist: number | null
   note: string | null
   recorded_by: string
 }

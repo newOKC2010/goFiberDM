@@ -39,13 +39,15 @@ export default function AuthPage() {
   const handleOtpVerify = async (otp: string) => {
     setVerifyLoading(true);
     const result = await handleVerifyOtp(verifiedEmail, otp);
-    setVerifyLoading(false);
     if (result.success) {
+      // ปิด modal ทันที + ค้าง loading ไว้ กันปุ่มกดซ้ำระหว่าง animation ปิด
       setShowOtpModal(false);
       setShowLoginSuccess(true);
       const role = result.role as typeof USER_ROLES[keyof typeof USER_ROLES];
       setTimeout(() => router.push(getHomePath(role)), 800);
+      return;
     }
+    setVerifyLoading(false);
   };
 
   return (
