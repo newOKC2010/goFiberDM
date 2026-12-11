@@ -8,24 +8,18 @@ const (
 	maxDays   = 366
 )
 
-// ParseRange — ช่วงวันที่ของกราฟ (DD-MM-YYYY) → ISO
-// ไม่ส่ง date_to = วันนี้, ไม่ส่ง date_from = ย้อนหลัง 7 วันจาก date_to
+// ParseRange — ช่วงวันที่ของกราฟ (DD-MM-YYYY) → ISO, บังคับส่งทั้งคู่
 func ParseRange(dateFrom, dateTo string) (string, string, string) {
-	to := time.Now()
-	if dateTo != "" {
-		t, err := time.Parse(inLayout, dateTo)
-		if err != nil {
-			return "", "", "รูปแบบวันที่ต้องเป็น DD-MM-YYYY"
-		}
-		to = t
+	if dateFrom == "" || dateTo == "" {
+		return "", "", "กรุณาระบุช่วงวันที่"
 	}
-	from := to.AddDate(0, 0, -6)
-	if dateFrom != "" {
-		t, err := time.Parse(inLayout, dateFrom)
-		if err != nil {
-			return "", "", "รูปแบบวันที่ต้องเป็น DD-MM-YYYY"
-		}
-		from = t
+	from, err := time.Parse(inLayout, dateFrom)
+	if err != nil {
+		return "", "", "รูปแบบวันที่ต้องเป็น DD-MM-YYYY"
+	}
+	to, err := time.Parse(inLayout, dateTo)
+	if err != nil {
+		return "", "", "รูปแบบวันที่ต้องเป็น DD-MM-YYYY"
 	}
 	f, t := from.Format(isoLayout), to.Format(isoLayout)
 	if f > t {

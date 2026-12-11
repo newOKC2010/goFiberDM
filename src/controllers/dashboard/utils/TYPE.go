@@ -13,7 +13,7 @@ type Summary struct {
 	AbnormalPatientToday int `json:"abnormal_patient_today"` // จำนวนผู้ป่วยที่ค่าเกินเกณฑ์วันนี้
 }
 
-// TrendRow — สรุป 1 วัน (ค่าเฉลี่ยเป็น null ถ้าวันนั้นไม่มีข้อมูล)
+// TrendRow — สรุป 1 วันของผู้ป่วย 1 คน (ค่าเฉลี่ยเป็น null ถ้าวันนั้นไม่มีข้อมูล)
 type TrendRow struct {
 	Date           string   `json:"date"` // YYYY-MM-DD
 	RecordCount    int      `json:"record_count"`
@@ -21,13 +21,45 @@ type TrendRow struct {
 	AvgSugarAfter  *float64 `json:"avg_sugar_after"`
 	AvgSystolic    *float64 `json:"avg_systolic"`
 	AvgDiastolic   *float64 `json:"avg_diastolic"`
+	AvgWeight      *float64 `json:"avg_weight"`
+	AvgWaist       *float64 `json:"avg_waist"`
 	AbnormalCount  int      `json:"abnormal_count"`
 }
 
+// Patient — ตัวเลือกผู้ป่วยใน dropdown
+type Patient struct {
+	CID  string `json:"cid"`
+	Name string `json:"name"`
+}
+
+// Threshold — เกณฑ์ค่าผิดปกติ (จาก env)
+type Threshold struct {
+	SugarLow  int `json:"sugar_low"`
+	SugarHigh int `json:"sugar_high"`
+	Systolic  int `json:"systolic"`
+	Diastolic int `json:"diastolic"`
+}
+
+// Response — GET /dashboard (ภาพรวม)
 type Response struct {
-	Success  bool                    `json:"success"`
-	Message  string                  `json:"message,omitempty"`
-	Summary  *Summary                `json:"summary,omitempty"`
-	Abnormal []recordUtils.RecordRow `json:"abnormal"`
-	Trend    []TrendRow              `json:"trend"`
+	Success   bool                    `json:"success"`
+	Message   string                  `json:"message,omitempty"`
+	Summary   *Summary                `json:"summary,omitempty"`
+	Abnormal  []recordUtils.RecordRow `json:"abnormal"`
+	Threshold *Threshold              `json:"threshold,omitempty"`
+}
+
+// TrendResponse — GET /dashboard/trend (รายบุคคล)
+type TrendResponse struct {
+	Success bool       `json:"success"`
+	Message string     `json:"message,omitempty"`
+	Patient *Patient   `json:"patient,omitempty"`
+	Trend   []TrendRow `json:"trend"`
+}
+
+// PatientsResponse — GET /dashboard/patients
+type PatientsResponse struct {
+	Success  bool      `json:"success"`
+	Message  string    `json:"message,omitempty"`
+	Patients []Patient `json:"patients"`
 }

@@ -9,5 +9,8 @@ import (
 
 func SetupDashboardDMRoutes(app fiber.Router) {
 	// Dashboard — admin เท่านั้น
-	app.Get("/dashboard", mw.AuthGuard("admin"), dashboard.View)
+	dash := app.Group("/dashboard", mw.AuthGuard("admin"))
+	dash.Get("", dashboard.View)
+	dash.Get("/patients", dashboard.Patients)
+	dash.Get("/trend", dashboard.Trend)
 }

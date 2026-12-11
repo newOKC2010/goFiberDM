@@ -1,6 +1,7 @@
 package dashboardService
 
 import (
+	"database/sql"
 	"time"
 
 	utils "dm_backend/src/controllers/dashboard/utils"
@@ -80,8 +81,47 @@ func GetAbnormal(limit int) ([]recordUtils.RecordRow, error) {
 	return list, rows.Err()
 }
 
-// GetTrend — สรุปรายวันช่วง from..to (ISO) — วันที่ไม่มี record ก็ส่งกลับ (count = 0)
-func GetTrend(from, to string) ([]utils.TrendRow, error) {
+// GetPatients — ผู้ใช้ที่มี record อย่างน้อย 1 รายการ (ตัวเลือกใน dropdown)
+func GetPatients() ([]utils.Patient, error) {
+	rows, err := conn.DB.Query(`
+		SELECT u.cid, u.first_name || ' ' || u.last_name
+		FROM dm_user u
+		WHERE EXISTS (SELECT 1 FROM dm_record r WHERE r.user_id = u.id AND r.deleted_at IS NULL)
+		ORDER BY u.first_name, u.last_name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []utils.Patient{}
+	for rows.Next() {
+		var p utils.Patient
+		if err := rows.Scan(&p.CID, &p.Name); err != nil {
+			return nil, err
+		}
+		list = append(list, p)
+	}
+	return list, rows.Err()
+}
+
+// FindPatient — หาผู้ป่วยจาก cid (nil = ไม่พบ)
+func FindPatient(cid string) (int64, *utils.Patient, error) {
+	var id int64
+	p := utils.Patient{CID: cid}
+	err := conn.DB.QueryRow(
+		`SELECT id, first_name || ' ' || last_name FROM dm_user WHERE cid = $1`, cid,
+	).Scan(&id, &p.Name)
+	if err == sql.ErrNoRows {
+		return 0, nil, nil
+	}
+	if err != nil {
+		return 0, nil, err
+	}
+	return id, &p, nil
+}
+
+// GetTrend — สรุปรายวันของผู้ป่วย 1 คน ช่วง from..to (ISO) — วันที่ไม่มี record ก็ส่งกลับ (count = 0)
+func GetTrend(userID int64, from, to string) ([]utils.TrendRow, error) {
 	rows, err := conn.DB.Query(`
 		SELECT
 			g.d::date,
@@ -90,11 +130,14 @@ func GetTrend(from, to string) ([]utils.TrendRow, error) {
 			ROUND(AVG(r.blood_sugar) FILTER (WHERE r.meal_timing = 'after_meal')::numeric, 1)::float8,
 			ROUND(AVG(r.systolic)::numeric, 1)::float8,
 			ROUND(AVG(r.diastolic)::numeric, 1)::float8,
+			ROUND(AVG(r.weight)::numeric, 1)::float8,
+			ROUND(AVG(r.waist)::numeric, 1)::float8,
 			COUNT(r.id) FILTER (WHERE `+abnormal+`)
 		FROM generate_series($5::date, $6::date, interval '1 day') AS g(d)
-		LEFT JOIN dm_record r ON r.recorded_at::date = g.d::date AND r.deleted_at IS NULL
+		LEFT JOIN dm_record r ON r.recorded_at::date = g.d::date
+			AND r.deleted_at IS NULL AND r.user_id = $7
 		GROUP BY g.d
-		ORDER BY g.d`, append(thresholdArgs(), from, to)...)
+		ORDER BY g.d`, append(thresholdArgs(), from, to, userID)...)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +150,8 @@ func GetTrend(from, to string) ([]utils.TrendRow, error) {
 		if err := rows.Scan(
 			&d, &t.RecordCount,
 			&t.AvgSugarBefore, &t.AvgSugarAfter,
-			&t.AvgSystolic, &t.AvgDiastolic, &t.AbnormalCount,
+			&t.AvgSystolic, &t.AvgDiastolic,
+			&t.AvgWeight, &t.AvgWaist, &t.AbnormalCount,
 		); err != nil {
 			return nil, err
 		}
