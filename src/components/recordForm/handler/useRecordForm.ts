@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react'
 import { API_BASE_URL } from '@/global/globalApi'
 import { apiFetch, checkAuth } from '@/global/globalAuth'
-import { showAlert } from '@/global/globalSwal'
+import { showAlert, showToast } from '@/global/globalSwal'
 import type { RecordFormData, FormErrors } from './TYPE'
 import { initForm, validateForm, buildBody } from './recordFormUtils'
 
@@ -50,7 +50,7 @@ export function useRecordForm({ url, method, withCid = false, onSaved, onClose }
       if (!res) return
       const json = await res.json().catch(() => null)
       if (res.ok && json?.success) {
-        showAlert('สำเร็จ', json.message || 'บันทึกข้อมูลสำเร็จ', 'success')
+        showToast(json.message || 'บันทึกข้อมูลสำเร็จ', 'success')
         handleClose()
         onSaved()
       } else {

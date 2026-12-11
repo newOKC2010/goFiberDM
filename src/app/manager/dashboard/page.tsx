@@ -1,9 +1,10 @@
-import ComingSoon from '@/components/layout/ComingSoon';
+import { Suspense } from 'react'
+import DashboardView from './DashboardView'
 
 export default function ManagerDashboardPage() {
-  return <ComingSoon
-    title="Dashboard"
-    icon="bar_chart"
-    description="ภาพรวมข้อมูลสุขภาพผู้ป่วย"
-  />;
+  return (
+    <Suspense>
+      <DashboardView />
+    </Suspense>
+  )
 }

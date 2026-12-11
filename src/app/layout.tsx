@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import AppShell from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
   title: "DM Remission",
@@ -34,7 +35,7 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased" style={{ fontFamily: "Mitr, sans-serif" }}>
-        {children}
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

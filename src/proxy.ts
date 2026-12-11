@@ -17,18 +17,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // มี token อยู่หน้า /auth → redirect /record (default)
+  // มี token อยู่หน้า /auth → ไป /manager ให้หน้านั้น redirect ตาม role ต่อ
   if (pathname === '/auth' && token) {
-    return NextResponse.redirect(new URL('/record', request.url));
-  }
-
-  // ป้องกัน cache หน้า protected
-  if (isProtected) {
-    const res = NextResponse.next();
-    res.headers.set('Cache-Control', 'private, no-cache, no-store, max-age=0, must-revalidate');
-    res.headers.set('Pragma', 'no-cache');
-    res.headers.set('Expires', '-1');
-    return res;
+    return NextResponse.redirect(new URL('/manager', request.url));
   }
 
   return NextResponse.next();

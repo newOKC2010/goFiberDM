@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface MenuItem {
   name: string;
@@ -15,15 +16,25 @@ interface SidebarMenuProps {
 }
 
 export default function SidebarMenu({ menus, currentPath, onMenuClick }: SidebarMenuProps) {
+  const router = useRouter();
   const [openMenus, setOpenMenus] = useState<string[]>(
     () => menus.filter(m => m.children?.some(c => c.path === currentPath)).map(m => m.name)
   );
 
-  // auto-open menu ที่มี child active ตอน path/menus เปลี่ยน (menus โหลดทีหลังตอน refresh)
+  // auto-open menu ที่มี child active — เฉพาะตอนเปลี่ยนหน้า/เมนูเพิ่งโหลด
+  // (ไม่บังคับเปิดทุก render → ผู้ใช้กดปิดเมนูของหน้าปัจจุบันได้)
+  const activeMenu = menus.find(m => m.children?.some(c => c.path === currentPath))?.name;
+  const activeKey  = activeMenu ? `${activeMenu}|${currentPath}` : '';
+  const [syncedKey, setSyncedKey] = useState(activeKey);
+  if (activeKey !== syncedKey) {
+    setSyncedKey(activeKey);
+    if (activeMenu) setOpenMenus(prev => prev.includes(activeMenu) ? prev : [...prev, activeMenu]);
+  }
+
+  // prefetch ทุกหน้าเมนูไว้เบื้องหลัง — กดเปลี่ยนหน้าแล้วไม่ต้องรอโหลด (แก้ delay บน Vercel)
   useEffect(() => {
-    const active = menus.find(m => m.children?.some(c => c.path === currentPath))?.name;
-    if (active) setOpenMenus(prev => prev.includes(active) ? prev : [...prev, active]);
-  }, [currentPath, menus]);
+    menus.forEach(m => m.children?.forEach(c => c.path && router.prefetch(c.path)));
+  }, [menus, router]);
 
   const toggleMenu = (name: string) =>
     setOpenMenus(prev => prev.includes(name) ? prev.filter(m => m !== name) : [...prev, name]);
@@ -39,9 +50,11 @@ export default function SidebarMenu({ menus, currentPath, onMenuClick }: Sidebar
           <button
             onClick={() => menu.children ? toggleMenu(menu.name) : menu.path && onMenuClick(menu.path)}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 cursor-pointer
-              ${isActive(menu.path) || isChildActive(menu.children)
+              ${isActive(menu.path)
                 ? 'bg-emerald-100 text-emerald-700 shadow-sm'
-                : 'text-gray-600 hover:bg-emerald-50/50 hover:scale-105 hover:shadow-md'
+                : isChildActive(menu.children)
+                  ? 'text-emerald-700 hover:bg-emerald-50/50'
+                  : 'text-gray-600 hover:bg-emerald-50/50 hover:scale-105 hover:shadow-md'
               }`}
           >
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'wght' 700" }}>

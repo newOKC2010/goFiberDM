@@ -1,7 +1,7 @@
 import type { Filters, RecordItem } from './types'
 
 // เกณฑ์ผิดปกติ — ตรงกับ backend (.env THRESHOLD_*)
-export const THRESHOLD = { sugarLow: 70, sugarHigh: 150, systolic: 140, diastolic: 90 }
+export const THRESHOLD = { sugarLow: 70, sugarHigh: 250, systolic: 140, diastolic: 90 }
 
 export const isSugarAbnormal = (v: number | null) =>
   v != null && (v < THRESHOLD.sugarLow || v > THRESHOLD.sugarHigh)

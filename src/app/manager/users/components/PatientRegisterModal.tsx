@@ -8,7 +8,7 @@ import Dropdown from '@/components/dropdown/mainDropdown'
 import { DropdownOption } from '@/components/dropdown/handler/TYPE'
 import { API_BASE_URL, API_ENDPOINTS } from '@/global/globalApi'
 import { apiFetch, checkAuth } from '@/global/globalAuth'
-import { showAlert } from '@/global/globalSwal'
+import { showAlert, showToast } from '@/global/globalSwal'
 
 interface Props {
   isOpen: boolean
@@ -96,7 +96,7 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
       if (!res) return
       const json = await res.json().catch(() => null)
       if (res.ok && json?.success) {
-        showAlert('สำเร็จ', json.message || 'เพิ่มข้อมูลผู้ป่วยสำเร็จ', 'success')
+        showToast(json.message || 'เพิ่มข้อมูลผู้ป่วยสำเร็จ', 'success')
         handleClose()
         onSaved?.()
       } else {

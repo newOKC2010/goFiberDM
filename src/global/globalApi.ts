@@ -21,5 +21,9 @@ export const API_ENDPOINTS = {
     STAFF_ADD:      '/record/staff',
     STAFF_EDIT:     '/record/staff',          // PATCH /record/staff/:id
   },
-  DASHBOARD: '/dashboard',
+  DASHBOARD: {
+    VIEW:     '/dashboard',           // การ์ดสรุป + ค่าเกินเกณฑ์ล่าสุด
+    PATIENTS: '/dashboard/patients',  // รายชื่อผู้ป่วยสำหรับ dropdown
+    TREND:    '/dashboard/trend',     // แนวโน้มรายบุคคล ?cid=&date_from=&date_to=
+  },
 }

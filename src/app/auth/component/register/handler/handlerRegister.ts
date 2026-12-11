@@ -1,4 +1,4 @@
-import { showAlert } from '@/global/globalSwal';
+import { showAlert, showToast } from '@/global/globalSwal';
 import { registerService } from '@/app/auth/component/register/service/serviceRegister';
 import { RegisterErrors, RegisterRequest } from '@/app/auth/component/register/utils/types';
 
@@ -45,7 +45,7 @@ export const handleRegisterSubmit = async (
   setLoading(true);
   try {
     const data = await registerService(form);
-    showAlert('สำเร็จ', data.message, 'success');
+    showToast(data.message || 'ลงทะเบียนสำเร็จ', 'success');
     onSuccess();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'ไม่สามารถลงทะเบียนได้';

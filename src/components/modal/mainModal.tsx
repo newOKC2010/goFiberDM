@@ -1,4 +1,5 @@
 ﻿import { ReactNode, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ModalProps {
   isOpen: boolean;
@@ -48,13 +49,13 @@ export const Modal = ({
 
   if (!shouldRender) return null;
 
-  return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm overflow-y-auto z-50">
+  return createPortal(
+    <div className="fixed inset-0 bg-black/40 overflow-y-auto z-50">
       <div className="min-h-full flex items-center justify-center p-4">
         <div className={`w-full ${wrapperClassName} my-4 ${
           isClosing ? 'animate-slide-down' : 'animate-slide-up'
         }`}>
-          <div className={`bg-white rounded-2xl shadow-2xl p-6 sm:p-8 relative ${contentClassName}`}>
+          <div className={`bg-white rounded-2xl shadow-xl p-6 sm:p-8 relative ${contentClassName}`}>
             {showCloseButton && (
               <button
                 onClick={handleClose}
@@ -84,6 +85,7 @@ export const Modal = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

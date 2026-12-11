@@ -1,9 +1,16 @@
-import ComingSoon from '@/components/layout/ComingSoon';
+'use client';
 
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { AuthUser, USER_ROLES, getHomePath } from '@/global/globalAuth';
+
+// /manager → redirect ไปหน้าหลักตาม role
 export default function ManagerPage() {
-  return <ComingSoon
-    title="แผงควบคุม"
-    icon="dashboard"
-    description="ระบบจัดการผู้ป่วยเบาหวาน"
-  />;
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace(getHomePath(AuthUser.getRole() ?? USER_ROLES.PATIENT));
+  }, [router]);
+
+  return null;
 }
