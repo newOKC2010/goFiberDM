@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dm-backend
+    container_name: dm-backend
+    restart: unless-stopped
+    volumes:
+      - ./.env:/app/.env:ro
+    ports:
+      - "${PORT:-8081}:8081"
