@@ -120,6 +120,18 @@ func FindPatient(cid string) (int64, *utils.Patient, error) {
 	return id, &p, nil
 }
 
+// GetSelfPatient — ข้อมูลตัวเองสำหรับ non-admin ที่ดู trend ของตัวเอง
+func GetSelfPatient(userID int64) (*utils.Patient, error) {
+	p := utils.Patient{}
+	err := conn.DB.QueryRow(
+		`SELECT cid, first_name || ' ' || last_name FROM dm_user WHERE id = $1`, userID,
+	).Scan(&p.CID, &p.Name)
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
 // GetTrend — สรุปรายวันของผู้ป่วย 1 คน ช่วง from..to (ISO) — วันที่ไม่มี record ก็ส่งกลับ (count = 0)
 func GetTrend(userID int64, from, to string) ([]utils.TrendRow, error) {
 	rows, err := conn.DB.Query(`
@@ -132,6 +144,12 @@ func GetTrend(userID int64, from, to string) ([]utils.TrendRow, error) {
 			ROUND(AVG(r.diastolic)::numeric, 1)::float8,
 			ROUND(AVG(r.weight)::numeric, 1)::float8,
 			ROUND(AVG(r.waist)::numeric, 1)::float8,
+			ROUND(AVG(r.height)::numeric, 1)::float8,
+			-- BMI = น้ำหนักเฉลี่ยวันนั้น / (ส่วนสูงล่าสุดที่เคยบันทึก หน่วย m)^2
+			ROUND(AVG(r.weight) / POWER((
+				SELECT h.height FROM dm_record h
+				WHERE h.user_id = $7 AND h.deleted_at IS NULL AND h.height IS NOT NULL
+				ORDER BY h.recorded_at DESC LIMIT 1) / 100, 2), 1)::float8,
 			COUNT(r.id) FILTER (WHERE `+abnormal+`)
 		FROM generate_series($5::date, $6::date, interval '1 day') AS g(d)
 		LEFT JOIN dm_record r ON r.recorded_at::date = g.d::date
@@ -151,12 +169,39 @@ func GetTrend(userID int64, from, to string) ([]utils.TrendRow, error) {
 			&d, &t.RecordCount,
 			&t.AvgSugarBefore, &t.AvgSugarAfter,
 			&t.AvgSystolic, &t.AvgDiastolic,
-			&t.AvgWeight, &t.AvgWaist, &t.AbnormalCount,
+			&t.AvgWeight, &t.AvgWaist, &t.AvgHeight, &t.AvgBMI,
+			&t.AbnormalCount,
 		); err != nil {
 			return nil, err
 		}
 		t.Date = d.Format("2006-01-02")
 		list = append(list, t)
+	}
+	return list, rows.Err()
+}
+
+// GetTrendPoints — ทุกการวัดจริงในช่วง (น้ำตาล/ความดัน แสดงรายจุดตามเวลา ไม่เฉลี่ยรายวัน)
+func GetTrendPoints(userID int64, from, to string) ([]utils.TrendPoint, error) {
+	rows, err := conn.DB.Query(`
+		SELECT recorded_at, blood_sugar, meal_timing, systolic, diastolic
+		FROM dm_record
+		WHERE user_id = $1 AND deleted_at IS NULL
+			AND recorded_at::date BETWEEN $2::date AND $3::date
+		ORDER BY recorded_at`, userID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []utils.TrendPoint{}
+	for rows.Next() {
+		var p utils.TrendPoint
+		var at time.Time
+		if err := rows.Scan(&at, &p.BloodSugar, &p.MealTiming, &p.Systolic, &p.Diastolic); err != nil {
+			return nil, err
+		}
+		p.At = at.Format("2006-01-02 15:04")
+		list = append(list, p)
 	}
 	return list, rows.Err()
 }

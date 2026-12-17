@@ -8,7 +8,7 @@ func Validate(req utils.AddRequest) string {
 	if req.BloodSugar == nil && req.MealTiming == nil &&
 		req.Systolic == nil && req.Diastolic == nil &&
 		req.Pulse == nil && req.Weight == nil && req.Waist == nil &&
-		req.Note == nil {
+		req.Height == nil && req.Note == nil {
 		return "กรุณาระบุ field ที่ต้องการแก้ไขอย่างน้อยหนึ่งค่า"
 	}
 	if req.MealTiming != nil && *req.MealTiming != "before_meal" && *req.MealTiming != "after_meal" {
@@ -33,6 +33,9 @@ func Validate(req utils.AddRequest) string {
 	}
 	if req.Waist != nil && (*req.Waist <= 0 || *req.Waist > 300) {
 		return "รอบเอวต้องเป็นตัวเลข 1-300"
+	}
+	if req.Height != nil && (*req.Height <= 0 || *req.Height > 300) {
+		return "ส่วนสูงต้องเป็นตัวเลข 1-300"
 	}
 	return ""
 }

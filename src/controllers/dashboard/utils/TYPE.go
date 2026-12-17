@@ -23,7 +23,18 @@ type TrendRow struct {
 	AvgDiastolic   *float64 `json:"avg_diastolic"`
 	AvgWeight      *float64 `json:"avg_weight"`
 	AvgWaist       *float64 `json:"avg_waist"`
+	AvgHeight      *float64 `json:"avg_height"`
+	AvgBMI         *float64 `json:"avg_bmi"`     // น้ำหนักเฉลี่ยวันนั้น / ส่วนสูงล่าสุดที่เคยบันทึก² — null ถ้ายังไม่เคยบันทึกส่วนสูง
 	AbnormalCount  int      `json:"abnormal_count"`
+}
+
+// TrendPoint — 1 การวัดจริง (กราฟ DM/HT แสดงทุกเวลาในวัน ไม่เฉลี่ย)
+type TrendPoint struct {
+	At         string   `json:"at"`          // YYYY-MM-DD HH:MM
+	BloodSugar *float64 `json:"blood_sugar"`
+	MealTiming *string  `json:"meal_timing"`
+	Systolic   *float64 `json:"systolic"`
+	Diastolic  *float64 `json:"diastolic"`
 }
 
 // Patient — ตัวเลือกผู้ป่วยใน dropdown
@@ -53,8 +64,9 @@ type Response struct {
 type TrendResponse struct {
 	Success bool       `json:"success"`
 	Message string     `json:"message,omitempty"`
-	Patient *Patient   `json:"patient,omitempty"`
-	Trend   []TrendRow `json:"trend"`
+	Patient *Patient     `json:"patient,omitempty"`
+	Trend   []TrendRow   `json:"trend"`
+	Points  []TrendPoint `json:"points"`
 }
 
 // PatientsResponse — GET /dashboard/patients

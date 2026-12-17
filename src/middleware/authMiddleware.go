@@ -27,19 +27,7 @@ func AuthGuard(allowedRoles ...string) fiber.Handler {
 			return c.Status(401).JSON(fiber.Map{"success": false, "message": "token ไม่ถูกต้องหรือหมดอายุ"})
 		}
 
-		// 3. ตรวจ role
-		allowed := false
-		for _, r := range allowedRoles {
-			if r == claims.Role {
-				allowed = true
-				break
-			}
-		}
-		if !allowed {
-			return c.Status(403).JSON(fiber.Map{"success": false, "message": "ไม่มีสิทธิ์เข้าถึง"})
-		}
-
-		// 4. ตรวจ token ใน DB (token ต้องตรงและยังไม่หมดอายุ)
+		// 3. ตรวจ token ใน DB (token ต้องตรงและยังไม่หมดอายุ)
 		var exists bool
 		if err := conn.DB.QueryRow(
 			`SELECT EXISTS(SELECT 1 FROM dm_user_token
@@ -49,13 +37,30 @@ func AuthGuard(allowedRoles ...string) fiber.Handler {
 			return c.Status(401).JSON(fiber.Map{"success": false, "message": "token หมดอายุหรือถูกยกเลิก"})
 		}
 
-		// 5. ตรวจ is_active
+		// 4. ตรวจ is_active + ดึง role จาก DB (role ใน JWT ไม่อัปเดตจนกว่า login ใหม่)
 		var active bool
+		var dbRole string
 		if err := conn.DB.QueryRow(
-			`SELECT is_active FROM dm_user WHERE id=$1`, claims.ID,
-		).Scan(&active); err != nil || !active {
+			`SELECT is_active, COALESCE(role, '') FROM dm_user WHERE id=$1`, claims.ID,
+		).Scan(&active, &dbRole); err != nil {
+			return c.Status(500).JSON(fiber.Map{"success": false, "message": "ระบบขัดข้อง"})
+		}
+		if !active {
 			return c.Status(403).JSON(fiber.Map{"success": false, "message": "บัญชีถูกระงับ"})
 		}
+
+		// 5. ตรวจ role
+		allowed := false
+		for _, r := range allowedRoles {
+			if r == dbRole {
+				allowed = true
+				break
+			}
+		}
+		if !allowed {
+			return c.Status(403).JSON(fiber.Map{"success": false, "message": "ไม่มีสิทธิ์เข้าถึง"})
+		}
+		claims.Role = dbRole // ให้ handler ข้างหลังเห็น role จริง
 
 		c.Locals("claims", claims)
 		return c.Next()

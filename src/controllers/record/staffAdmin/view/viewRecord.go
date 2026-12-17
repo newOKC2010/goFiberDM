@@ -23,6 +23,16 @@ func ViewMine(c *fiber.Ctx) error {
 	return view(c, true)
 }
 
+// ViewPatients — รายชื่อผู้ป่วยที่ใช้งาน (ตัวเลือกในฟอร์มบันทึก)
+// GET /record/staff/patients
+func ViewPatients(c *fiber.Ctx) error {
+	list, err := service.GetActivePatients()
+	if err != nil {
+		return c.Status(500).JSON(utils.PatientsResponse{Success: false})
+	}
+	return c.JSON(utils.PatientsResponse{Success: true, Patients: list})
+}
+
 func view(c *fiber.Ctx, mineOnly bool) error {
 	claims, ok := c.Locals("claims").(*authShared.DMClaims)
 	if !ok || claims == nil {

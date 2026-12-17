@@ -6,6 +6,7 @@ import (
 
 	conn "dm_backend/src/database"
 	utils "dm_backend/src/controllers/record/patient/view/utils"
+	staffViewUtils "dm_backend/src/controllers/record/staffAdmin/view/utils"
 )
 
 // GetRecords — ดึง record ตาม filter
@@ -63,7 +64,7 @@ func GetRecords(f utils.Filter, mineOnly bool, userID int64) ([]utils.RecordRow,
 			r.id, r.recorded_at,
 			r.blood_sugar, r.meal_timing,
 			r.systolic, r.diastolic, r.pulse,
-			r.weight, r.waist, r.note,
+			r.weight, r.waist, r.height, r.note,
 			rec.first_name || ' ' || rec.last_name AS recorded_by,
 			p.first_name || ' ' || p.last_name  AS patient_name,
 			p.cid AS patient_cid
@@ -86,7 +87,7 @@ func GetRecords(f utils.Filter, mineOnly bool, userID int64) ([]utils.RecordRow,
 			&row.ID, &recAt,
 			&row.BloodSugar, &row.MealTiming,
 			&row.Systolic, &row.Diastolic, &row.Pulse,
-			&row.Weight, &row.Waist, &row.Note,
+			&row.Weight, &row.Waist, &row.Height, &row.Note,
 			&row.RecordedBy, &row.PatientName, &row.PatientCID,
 		); err != nil {
 			return nil, 0, err
@@ -98,4 +99,27 @@ func GetRecords(f utils.Filter, mineOnly bool, userID int64) ([]utils.RecordRow,
 		list = []utils.RecordRow{}
 	}
 	return list, total, nil
+}
+
+// GetActivePatients — ผู้ป่วยที่ใช้งานทั้งหมด (ตัวเลือกในฟอร์มบันทึก)
+func GetActivePatients() ([]staffViewUtils.PatientOption, error) {
+	rows, err := conn.DB.Query(`
+		SELECT cid, first_name || ' ' || last_name
+		FROM dm_user
+		WHERE role = 'patient' AND is_active
+		ORDER BY first_name, last_name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []staffViewUtils.PatientOption{}
+	for rows.Next() {
+		var p staffViewUtils.PatientOption
+		if err := rows.Scan(&p.CID, &p.Name); err != nil {
+			return nil, err
+		}
+		list = append(list, p)
+	}
+	return list, rows.Err()
 }

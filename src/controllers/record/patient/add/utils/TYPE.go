@@ -10,6 +10,7 @@ type AddRequest struct {
 	Pulse      *int     `json:"pulse"`
 	Weight     *float64 `json:"weight"`      // น้ำหนัก (kg) — optional
 	Waist      *float64 `json:"waist"`       // รอบเอว (cm) — optional
+	Height     *float64 `json:"height"`      // ส่วนสูง (cm) — optional
 	Note       *string  `json:"note"`
 }
 

@@ -22,13 +22,14 @@ func Update(userID, recordID int64, req addUtils.AddRequest) (bool, time.Time, e
 			pulse       = COALESCE($7, pulse),
 			weight      = COALESCE($8, weight),
 			waist       = COALESCE($9, waist),
-			note        = COALESCE($10, note)
+			height      = COALESCE($10, height),
+			note        = COALESCE($11, note)
 		WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL
 		RETURNING recorded_at
 	`, recordID, userID,
 		req.BloodSugar, req.MealTiming,
 		req.Systolic, req.Diastolic, req.Pulse,
-		req.Weight, req.Waist, req.Note).Scan(&recAt)
+		req.Weight, req.Waist, req.Height, req.Note).Scan(&recAt)
 	if err == sql.ErrNoRows {
 		return false, recAt, nil
 	}
