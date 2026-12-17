@@ -24,6 +24,7 @@ const fromRecord = (r: RecordItem): Partial<RecordFormData> => ({
   pulse:       r.pulse?.toString() ?? '',
   weight:      r.weight?.toString() ?? '',
   waist:       r.waist?.toString() ?? '',
+  height:      r.height?.toString() ?? '',
   note:        r.note ?? '',
 })
 

@@ -58,23 +58,23 @@ export function RecordFormFields({ form, errors, loading, onChange }: Props) {
         </Field>
       </div>
 
-      {/* ความดัน + ชีพจร */}
+      {/* ความดัน + ชีพจร (optional — บน/ล่างต้องกรอกคู่กัน) */}
       <div className="grid grid-cols-3 gap-2">
-        <Field label="ความดันบน" required error={errors.systolic}>
+        <Field label="ความดันบน" error={errors.systolic}>
           <InputText type="text" inputMode="numeric" icon="cardiology"
             value={form.systolic} disabled={loading} maxLength={3}
             placeholder="120"
             onChange={e => onChange('systolic')(numOnly(e.target.value))}
           />
         </Field>
-        <Field label="ความดันล่าง" required error={errors.diastolic}>
+        <Field label="ความดันล่าง" error={errors.diastolic}>
           <InputText type="text" inputMode="numeric" icon="cardiology"
             value={form.diastolic} disabled={loading} maxLength={3}
             placeholder="80"
             onChange={e => onChange('diastolic')(numOnly(e.target.value))}
           />
         </Field>
-        <Field label="ชีพจร" required error={errors.pulse}>
+        <Field label="ชีพจร" error={errors.pulse}>
           <InputText type="text" inputMode="numeric" icon="ecg_heart"
             value={form.pulse} disabled={loading} maxLength={3}
             placeholder="72"
@@ -83,20 +83,27 @@ export function RecordFormFields({ form, errors, loading, onChange }: Props) {
         </Field>
       </div>
 
-      {/* น้ำหนัก + รอบเอว */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* น้ำหนัก + รอบเอว + ส่วนสูง (optional) */}
+      <div className="grid grid-cols-3 gap-2">
         <Field label="น้ำหนัก (kg)" error={errors.weight}>
           <InputText type="text" inputMode="decimal" icon="weight"
             value={form.weight} disabled={loading} maxLength={6}
-            placeholder="เช่น 65.5"
+            placeholder="65.5"
             onChange={e => onChange('weight')(decOnly(e.target.value))}
           />
         </Field>
         <Field label="รอบเอว (cm)" error={errors.waist}>
           <InputText type="text" inputMode="decimal" icon="straighten"
             value={form.waist} disabled={loading} maxLength={6}
-            placeholder="เช่น 85"
+            placeholder="85"
             onChange={e => onChange('waist')(decOnly(e.target.value))}
+          />
+        </Field>
+        <Field label="ส่วนสูง (cm)" error={errors.height}>
+          <InputText type="text" inputMode="decimal" icon="height"
+            value={form.height} disabled={loading} maxLength={6}
+            placeholder="170"
+            onChange={e => onChange('height')(decOnly(e.target.value))}
           />
         </Field>
       </div>

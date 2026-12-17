@@ -20,6 +20,7 @@ export const API_ENDPOINTS = {
     STAFF_MINE:     '/record/staff/mine',
     STAFF_ADD:      '/record/staff',
     STAFF_EDIT:     '/record/staff',          // PATCH /record/staff/:id
+    STAFF_PATIENTS: '/record/staff/patients', // รายชื่อผู้ป่วยสำหรับ dropdown ฟอร์มบันทึก
   },
   DASHBOARD: {
     VIEW:     '/dashboard',           // การ์ดสรุป + ค่าเกินเกณฑ์ล่าสุด

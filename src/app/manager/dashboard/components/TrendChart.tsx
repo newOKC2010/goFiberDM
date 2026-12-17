@@ -10,22 +10,23 @@ import { Modal } from '@/components/modal/mainModal'
 import { formatThaiDate } from '@/components/dataPicker/handler/datePickerHandlers'
 import type { TrendRow } from '../types'
 
-type ValueKey =
-  | 'avg_sugar_before' | 'avg_sugar_after' | 'avg_systolic' | 'avg_diastolic'
-  | 'avg_weight' | 'avg_waist'
+// แถวกราฟแบบรายจุด — x = ป้ายแกน X, ที่เหลือคือค่าเส้น
+export interface PointRow { x: string; [key: string]: number | string | null }
 
 interface Props {
   title: string
   icon: string
   unit: string
-  data: TrendRow[] | null   // null = ยังไม่ได้เลือกผู้ป่วย
+  data: TrendRow[] | null      // ค่าเฉลี่ยรายวัน — null = ยังไม่ได้เลือกผู้ป่วย
+  points?: PointRow[] | null   // โหมดรายจุดตามเวลา (ถ้าส่งมาจะใช้แทน data)
   loading: boolean
-  lines: { key: ValueKey; label: string; color: string }[]
+  lines: { key: string; label: string; color: string }[]
   limits?: { y: number; label: string }[]   // เส้นเกณฑ์ผิดปกติ
   criteria?: string                          // ข้อความเกณฑ์ปกติ มุมขวาบน
 }
 
-const DAY_WIDTH = 90   // px ต่อ 1 วันบนแกน X (พอดีป้าย DD/MM/พ.ศ.)
+const DAY_WIDTH   = 90    // px ต่อ 1 วัน (พอดีป้าย DD/MM/พ.ศ.)
+const POINT_WIDTH = 130   // px ต่อ 1 จุดเวลา (พอดีป้าย DD/MM/YY HH:MM)
 
 // YYYY-MM-DD → DD/MM/พ.ศ.
 const shortDate = (d: string) => {
@@ -33,24 +34,27 @@ const shortDate = (d: string) => {
   return `${day}/${m}/${Number(y) + 543}`
 }
 
-export default function TrendChart({ title, icon, unit, data, loading, lines, limits = [], criteria }: Props) {
+export default function TrendChart({ title, icon, unit, data, points, loading, lines, limits = [], criteria }: Props) {
   const [expand, setExpand] = useState(false)
-  // เอาเฉพาะวันที่มีข้อมูลของกราฟนี้
-  const rows = (data ?? []).filter(d => lines.some(l => d[l.key] != null))
+  // โหมดรายจุดใช้ points ตรงๆ — โหมดรายวันเอาเฉพาะวันที่มีข้อมูลของกราฟนี้
+  const rows = (points ?? (data ?? [])
+    .filter(d => lines.some(l => (d as unknown as PointRow)[l.key] != null))) as PointRow[]
+  const xKey = points ? 'x' : 'date'
   const empty = rows.length === 0
   const canExpand = !loading && !empty
 
   // แสดงป้ายวันที่ครบทุกจุด — จำนวนวันเกินความกว้างการ์ดให้เลื่อนแนวนอน
   const chartBody = (
     <div className="h-full overflow-x-auto overflow-y-hidden">
-    <div className="h-full" style={{ minWidth: rows.length * DAY_WIDTH }}>
+    <div className="h-full" style={{ minWidth: rows.length * (points ? POINT_WIDTH : DAY_WIDTH) }}>
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={rows} margin={{ top: 8, right: 40, bottom: 0, left: -12 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-        <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fontSize: 12, fontWeight: 700 }} interval={0} />
+        <XAxis dataKey={xKey} tickFormatter={points ? undefined : shortDate}
+          tick={{ fontSize: 12, fontWeight: 700 }} interval={0} />
         <YAxis tick={{ fontSize: 12, fontWeight: 700 }} domain={['auto', 'auto']} />
         <Tooltip
-          labelFormatter={l => formatThaiDate(String(l))}
+          labelFormatter={l => points ? String(l) : formatThaiDate(String(l))}
           labelStyle={{ fontWeight: 700 }}
           itemStyle={{ fontWeight: 700 }}
         />

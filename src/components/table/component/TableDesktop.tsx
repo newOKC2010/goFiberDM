@@ -50,7 +50,7 @@ export default function TableDesktop<T>({
             <tr key={getItemId(item)} className={`border-b hover:bg-gray-50 transition-colors ${getRowClassName?.(item) ?? ''}`}>
               {columns.map((col) => (
                 <td key={col.key} className="px-4 py-3 text-sm font-bold text-gray-600 text-center">
-                  {col.render ? col.render(item) : String((item as any)[col.key])}
+                  {col.render ? col.render(item) : String((item as Record<string, unknown>)[col.key])}
                 </td>
               ))}
               {hasActions && (

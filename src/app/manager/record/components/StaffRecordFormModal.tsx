@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal } from '@/components/modal/mainModal'
 import { Button } from '@/components/buttonClick/mainButton'
 import { InputText } from '@/components/input/text/mainInputText'
-import { API_ENDPOINTS } from '@/global/globalApi'
+import Dropdown from '@/components/dropdown/mainDropdown'
+import { API_BASE_URL, API_ENDPOINTS } from '@/global/globalApi'
+import { apiFetch } from '@/global/globalAuth'
 import { useRecordForm } from '@/components/recordForm/handler/useRecordForm'
 import { RecordFormFields, Field } from '@/components/recordForm/component/RecordFormFields'
 import type { RecordFormData } from '@/components/recordForm/handler/TYPE'
@@ -26,6 +28,7 @@ const fromRecord = (r: StaffRecordItem): Partial<RecordFormData> => ({
   pulse:       r.pulse?.toString() ?? '',
   weight:      r.weight?.toString() ?? '',
   waist:       r.waist?.toString() ?? '',
+  height:      r.height?.toString() ?? '',
   note:        r.note ?? '',
 })
 
@@ -44,6 +47,16 @@ export default function StaffRecordFormModal({ isOpen, onClose, onSaved, record 
   // เปิด modal → เติมค่าเดิมถ้าเป็นแก้ไข
   useEffect(() => { if (isOpen) reset(record ? fromRecord(record) : undefined) }, [isOpen, record, reset])
 
+  // โหลดรายชื่อผู้ป่วยสำหรับ dropdown (เฉพาะโหมดเพิ่ม — โหลดครั้งเดียวพอ)
+  const [patients, setPatients] = useState<{ cid: string; name: string }[]>([])
+  useEffect(() => {
+    if (!isOpen || isEdit || patients.length) return
+    apiFetch(`${API_BASE_URL}${API_ENDPOINTS.RECORD.STAFF_PATIENTS}`)
+      .then(r => r?.json())
+      .then(j => { if (j?.success) setPatients(j.patients) })
+      .catch(() => {})
+  }, [isOpen, isEdit, patients.length])
+
   return (
     <Modal
       isOpen={isOpen}
@@ -61,11 +74,18 @@ export default function StaffRecordFormModal({ isOpen, onClose, onSaved, record 
 
         {/* เลขบัตรผู้ป่วย — แก้ไขได้เฉพาะค่าสุขภาพ เปลี่ยนคนไข้ไม่ได้ */}
         <Field label="เลขบัตรประชาชนผู้ป่วย" required error={errors.cid}>
-          <InputText type="text" inputMode="numeric" icon="badge"
-            value={form.cid} disabled={loading || isEdit} maxLength={13}
-            placeholder="13 หลัก"
-            onChange={e => set('cid')(e.target.value.replace(/\D/g, '').slice(0, 13))}
-          />
+          {isEdit ? (
+            <InputText type="text" inputMode="numeric" icon="badge"
+              value={form.cid} disabled maxLength={13} placeholder="13 หลัก" />
+          ) : (
+            <Dropdown
+              options={patients.map(p => ({ value: p.cid, label: `${p.name} (${p.cid})` }))}
+              value={form.cid || undefined}
+              onChange={v => set('cid')(v)}
+              placeholder="เลือกผู้ป่วย (ค้นด้วยชื่อหรือเลขบัตร)"
+              searchable inModal
+            />
+          )}
         </Field>
 
         <RecordFormFields form={form} errors={errors} loading={loading} onChange={set} />

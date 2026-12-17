@@ -76,7 +76,7 @@ export function logout() {
 // redirect หลัง login
 export function getHomePath(role: UserRole): string {
   if (role === USER_ROLES.ADMIN) return '/manager/dashboard';
-  if (role === USER_ROLES.STAFF) return '/manager/record';
+  if (role === USER_ROLES.STAFF) return '/manager/record/mine';
   return '/record';
 }
 

@@ -32,6 +32,7 @@ const columns = [
   { key: 'pulse',        label: 'ชีพจร (bpm)',      render: (r: StaffRecordItem) => r.pulse ?? '-' },
   { key: 'weight',       label: 'น้ำหนัก (kg)',      render: (r: StaffRecordItem) => r.weight ?? '-' },
   { key: 'waist',        label: 'รอบเอว (cm)',       render: (r: StaffRecordItem) => r.waist ?? '-' },
+  { key: 'height',       label: 'ส่วนสูง (cm)',      render: (r: StaffRecordItem) => r.height ?? '-' },
   { key: 'note',         label: 'หมายเหตุ',         render: (r: StaffRecordItem) => r.note ?? '-' },
   { key: 'recorded_by',  label: 'บันทึกโดย',        render: (r: StaffRecordItem) => r.recorded_by },
 ]

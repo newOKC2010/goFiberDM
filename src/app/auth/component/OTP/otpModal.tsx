@@ -28,9 +28,12 @@ export const OtpModal = ({ isOpen, onClose, onVerify, email, loading }: OTPModal
     return () => clearInterval(timer);
   }, [isOpen, onClose]);
 
-  useEffect(() => {
+  // reset OTP + countdown ทุกครั้งที่เปิด modal (adjust state during render)
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
     if (isOpen) { setOtp(''); setCountdown(120); }
-  }, [isOpen]);
+  }
 
   const handleClose = () => { setOtp(''); setCountdown(120); onClose(); };
 

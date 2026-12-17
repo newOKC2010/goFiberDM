@@ -11,7 +11,16 @@ import SidebarMenu from '@/components/sidebar/component/SidebarMenu';
 import SidebarFooter from '@/components/sidebar/component/SidebarFooter';
 
 // ─── menus ตาม role ───────────────────────────────────────────
+const DASHBOARD_MENU = {
+  name: 'ภาพรวม',
+  icon: 'dashboard',
+  children: [
+    { name: 'Dashboard', path: '/manager/dashboard', icon: 'bar_chart' },
+  ],
+};
+
 const PATIENT_MENUS = [
+  DASHBOARD_MENU,
   {
     name: 'บันทึกสุขภาพ',
     icon: 'health_metrics',
@@ -22,11 +31,11 @@ const PATIENT_MENUS = [
 ];
 
 const STAFF_MENUS = [
+  DASHBOARD_MENU,
   {
     name: 'บันทึกผู้ป่วย',
     icon: 'health_metrics',
     children: [
-      { name: 'รายการทั้งหมด',  path: '/manager/record',      icon: 'format_list_bulleted' },
       { name: 'ที่ฉันบันทึก',   path: '/manager/record/mine', icon: 'assignment_ind' },
     ],
   },
@@ -40,13 +49,7 @@ const STAFF_MENUS = [
 ];
 
 const ADMIN_MENUS = [
-  {
-    name: 'ภาพรวม',
-    icon: 'dashboard',
-    children: [
-      { name: 'Dashboard', path: '/manager/dashboard', icon: 'bar_chart' },
-    ],
-  },
+  DASHBOARD_MENU,
   {
     name: 'บันทึกผู้ป่วย',
     icon: 'health_metrics',

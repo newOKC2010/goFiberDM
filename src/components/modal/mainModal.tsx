@@ -25,20 +25,27 @@ export const Modal = ({
   const [isClosing, setIsClosing] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
 
-  useEffect(() => {
+  // sync สถานะเปิด/ปิด (adjust state during render)
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
     if (isOpen) {
       setShouldRender(true);
       setIsClosing(false);
     } else {
-      if (shouldRender) {
-        setIsClosing(true);
-        setTimeout(() => {
-          setShouldRender(false);
-          setIsClosing(false);
-        }, 200);
-      }
+      setIsClosing(shouldRender);
     }
-  }, [isOpen, shouldRender]);
+  }
+
+  // ปิด → รอ animation 200ms แล้ว unmount
+  useEffect(() => {
+    if (!isClosing) return;
+    const t = setTimeout(() => {
+      setShouldRender(false);
+      setIsClosing(false);
+    }, 200);
+    return () => clearTimeout(t);
+  }, [isClosing]);
 
   const handleClose = () => {
     setIsClosing(true);

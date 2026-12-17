@@ -43,7 +43,7 @@ export default function TableMobile<T>({
             >
               <span className="text-sm font-bold text-gray-500 block mb-2">{col.label}:</span>
               <span className={`text-sm font-bold text-gray-700 ${col.key === 'documents' ? 'block' : ''}`}>
-                {col.render ? col.render(item) : String((item as any)[col.key])}
+                {col.render ? col.render(item) : String((item as Record<string, unknown>)[col.key])}
               </span>
             </div>
           ))}

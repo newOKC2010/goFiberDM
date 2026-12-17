@@ -8,6 +8,7 @@ export interface RecordFormData {
   pulse: string
   weight: string
   waist: string
+  height: string
   note: string
 }
 

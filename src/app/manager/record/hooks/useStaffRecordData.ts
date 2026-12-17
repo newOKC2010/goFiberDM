@@ -7,6 +7,14 @@ import { showAlert, showToast } from '@/global/globalSwal'
 import type { StaffRecordItem, StaffFilters } from '../types'
 import { EMPTY_FILTERS, toApiDate } from '../utils'
 
+interface FetchResult {
+  data: StaffRecordItem[]
+  total: number
+  ok: boolean
+  notify: boolean
+  msg: string
+}
+
 // endpoint: STAFF_VIEW = ทั้งหมด / STAFF_MINE = เฉพาะที่ตัวเองกรอกให้คนอื่น
 export function useStaffRecordData(endpoint: string = API_ENDPOINTS.RECORD.STAFF_VIEW) {
   const [data, setData]       = useState<StaffRecordItem[]>([])
@@ -19,8 +27,7 @@ export function useStaffRecordData(endpoint: string = API_ENDPOINTS.RECORD.STAFF
   const [closeCal, setCloseCal] = useState(0)
   const notifyRef = useRef(false)
 
-  const fetchData = useCallback(async (p: number, l: number, f: StaffFilters) => {
-    setLoading(true)
+  const fetchRows = useCallback(async (p: number, l: number, f: StaffFilters): Promise<FetchResult | null> => {
     const notify = notifyRef.current
     notifyRef.current = false
     const q = new URLSearchParams({ limit: String(l), offset: String((p - 1) * l) })
@@ -33,23 +40,29 @@ export function useStaffRecordData(endpoint: string = API_ENDPOINTS.RECORD.STAFF
     if (f.meal_timing) q.set('meal_timing', f.meal_timing)
     try {
       const res = await apiFetch(`${API_BASE_URL}${endpoint}?${q}`)
-      if (!res) return
+      if (!res) return null   // ไม่มี token/หมดอายุ → เด้งไป login
       const json = await res.json().catch(() => null)
       if (res.ok && json?.success) {
-        setData(json.data); setTotal(json.total)
-        if (notify) showToast(`พบ ${json.total.toLocaleString()} รายการ`, 'success')
-      } else {
-        setData([]); setTotal(0)
-        if (notify) showToast('ไม่พบข้อมูล', 'error')
+        return { data: json.data, total: json.total, ok: true, notify, msg: `พบ ${json.total.toLocaleString()} รายการ` }
       }
+      return { data: [], total: 0, ok: false, notify, msg: 'ไม่พบข้อมูล' }
     } catch {
-      setData([]); setTotal(0)
-      if (notify) showToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error')
+      return { data: [], total: 0, ok: false, notify, msg: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้' }
     }
-    finally { setLoading(false) }
   }, [endpoint])
 
-  useEffect(() => { fetchData(page, limit, filters) }, [page, limit, filters, fetchData])
+  const applyResult = useCallback((r: FetchResult | null) => {
+    setLoading(false)
+    if (!r) return
+    setData(r.data); setTotal(r.total)
+    if (r.notify) showToast(r.msg, r.ok ? 'success' : 'error')
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    fetchRows(page, limit, filters).then(r => { if (alive) applyResult(r) })
+    return () => { alive = false }
+  }, [page, limit, filters, fetchRows, applyResult])
 
   const search = async () => {
     if (!(await checkAuth())) return
@@ -70,21 +83,29 @@ export function useStaffRecordData(endpoint: string = API_ENDPOINTS.RECORD.STAFF
       return
     }
     notifyRef.current = true
+    setLoading(true)
     setFilters({ ...pending })
     setPage(1)
     setCloseCal(c => c + 1)
   }
   const reset  = async () => {
     if (!(await checkAuth())) return
-    setPending(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); setPage(1); setCloseCal(c => c + 1)
+    setPending(EMPTY_FILTERS); setCloseCal(c => c + 1)
+    if (filters === EMPTY_FILTERS && page === 1) return   // ไม่มีอะไรให้ล้าง → ไม่ต้อง fetch ใหม่
+    setLoading(true); setFilters(EMPTY_FILTERS); setPage(1)
   }
-  const setPageSize = (n: number) => { setLimit(n); setPage(1) }
+  // state ไม่เปลี่ยน = effect ไม่ยิง fetch → ห้ามตั้ง loading ค้าง
+  const goToPage    = (p: number) => { if (p === page) return; setLoading(true); setPage(p) }
+  const setPageSize = (n: number) => {
+    if (n === limit && page === 1) return
+    setLoading(true); setLimit(n); setPage(1)
+  }
   const updatePending = (patch: Partial<StaffFilters>) => setPending(f => ({ ...f, ...patch }))
-  const refetch = () => fetchData(page, limit, filters)
+  const refetch = () => { setLoading(true); fetchRows(page, limit, filters).then(applyResult) }
 
   return {
     data, total, page, limit, loading,
     filters, pending, closeCal,
-    search, reset, setPage, setPageSize, updatePending, refetch,
+    search, reset, setPage: goToPage, setPageSize, updatePending, refetch,
   }
 }

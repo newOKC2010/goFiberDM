@@ -52,12 +52,12 @@ export default function HeaderFiltersDate({ selectedDate, onDateChange, closeCal
         }
     }, [showCalendar])
 
-    // Close calendar when parent requests it
-    useEffect(() => {
-        if (closeCalendar) {
-            setShowCalendar(false)
-        }
-    }, [closeCalendar])
+    // Close calendar when parent requests it (adjust state during render)
+    const [prevClose, setPrevClose] = useState(closeCalendar)
+    if (closeCalendar !== prevClose) {
+        setPrevClose(closeCalendar)
+        setShowCalendar(false)
+    }
 
     return (
         <div ref={calendarRef} className="flex-1 max-w-full sm:max-w-xs relative">

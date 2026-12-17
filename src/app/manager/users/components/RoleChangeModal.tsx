@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal } from '@/components/modal/mainModal'
 import { Button } from '@/components/buttonClick/mainButton'
 import Dropdown from '@/components/dropdown/mainDropdown'
@@ -17,9 +17,12 @@ interface Props {
 export default function RoleChangeModal({ isOpen, user, loading, onClose, onSave }: Props) {
   const [role, setRole] = useState('')
 
-  useEffect(() => {
+  // sync role ตาม user ที่เปิด modal (adjust state during render)
+  const [prev, setPrev] = useState<{ open: boolean; user: UserItem | null }>({ open: false, user: null })
+  if (isOpen !== prev.open || user !== prev.user) {
+    setPrev({ open: isOpen, user })
     if (isOpen && user) setRole(user.role)
-  }, [isOpen, user])
+  }
 
   if (!user) return null
 

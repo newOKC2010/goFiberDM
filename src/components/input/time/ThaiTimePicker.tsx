@@ -24,13 +24,16 @@ export default function ThaiTimePicker({
   const [minute, setMinute] = useState('00');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // sync hour/minute ตาม value จาก parent (adjust state during render)
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
     if (value) {
       const [h, m] = value.split(':');
       setHour(h || '00');
       setMinute(m || '00');
     }
-  }, [value]);
+  }
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

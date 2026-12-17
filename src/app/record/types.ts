@@ -8,6 +8,7 @@ export interface RecordItem {
   pulse: number | null
   weight: number | null
   waist: number | null
+  height: number | null
   note: string | null
   recorded_by: string
 }

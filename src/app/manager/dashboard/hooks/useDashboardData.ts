@@ -30,9 +30,10 @@ const trendPath = (q: TrendQuery) => {
   return `${API_ENDPOINTS.DASHBOARD.TREND}?${p}`
 }
 
-export function useDashboardData() {
+// isAdmin=false → ไม่โหลดภาพรวม/รายชื่อผู้ป่วย และ trend บังคับของตัวเอง (backend ละ cid ทิ้ง)
+export function useDashboardData(isAdmin: boolean) {
   const [data, setData]           = useState<DashboardData | null>(null)
-  const [loading, setLoading]     = useState(true)
+  const [loading, setLoading]     = useState(isAdmin)   // non-admin ไม่โหลดภาพรวม → ไม่ต้อง loading
   const [patients, setPatients]   = useState<Patient[]>([])
   const [trend, setTrend]         = useState<TrendData | null>(null)
   const [trendLoading, setTrendLoading] = useState(false)
@@ -40,8 +41,9 @@ export function useDashboardData() {
   const [pending, setPending]     = useState<TrendQuery>(EMPTY_QUERY)
   const [closeCal, setCloseCal]   = useState(0)
 
-  // ภาพรวม + รายชื่อผู้ป่วย — โหลดครั้งเดียว
+  // ภาพรวม + รายชื่อผู้ป่วย — โหลดครั้งเดียว (admin เท่านั้น)
   useEffect(() => {
+    if (!isAdmin) return
     let alive = true
     Promise.all([
       getJson<DashboardData>(API_ENDPOINTS.DASHBOARD.VIEW),
@@ -53,7 +55,7 @@ export function useDashboardData() {
       setLoading(false)
     })
     return () => { alive = false }
-  }, [])
+  }, [isAdmin])
 
   // แนวโน้มรายบุคคล — โหลดเมื่อกดค้นหา
   useEffect(() => {
@@ -70,22 +72,32 @@ export function useDashboardData() {
     return () => { alive = false }
   }, [query])
 
-  const search = async () => {
-    if (!(await checkAuth())) return
-    if (!pending.cid) {
-      showAlert('ยังไม่ได้เลือกผู้ป่วย', 'กรุณาเลือกผู้ป่วยที่ต้องการดูแนวโน้ม', 'warning')
-      return
-    }
-    if (!pending.date_from || !pending.date_to) {
+  // ใส่ค่าลงช่องกรองก่อน แล้วตรวจความถูกต้องและยิงค้นหา (ใช้ร่วมทั้งปุ่มค้นหาและคลิกชื่อในตารางเกินเกณฑ์)
+  const runSearch = (q: TrendQuery) => {
+    setPending(q)
+    if (!q.date_from || !q.date_to) {
       showAlert('ยังไม่ได้เลือกช่วงวันที่', 'กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุด', 'warning')
       return
     }
-    if (pending.date_from > pending.date_to) {
+    if (q.date_from > q.date_to) {
       showAlert('ช่วงวันที่ไม่ถูกต้อง', 'วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด', 'error')
       return
     }
     // query object ใหม่ทุกครั้ง → effect ยิง fetch ใหม่เสมอ
-    setTrendLoading(true); setQuery({ ...pending }); setCloseCal(c => c + 1)
+    setTrendLoading(true); setQuery({ ...q }); setCloseCal(c => c + 1)
+  }
+  const search = async () => {
+    if (!(await checkAuth())) return
+    if (isAdmin && !pending.cid) {
+      showAlert('ยังไม่ได้เลือกผู้ป่วย', 'กรุณาเลือกผู้ป่วยที่ต้องการดูแนวโน้ม', 'warning')
+      return
+    }
+    runSearch(pending)
+  }
+  // คลิกชื่อผู้ป่วยในตารางเกินเกณฑ์ → ใส่ cid ในช่องผู้ป่วยแล้วค้นหาเลย (admin เท่านั้น)
+  const pickPatient = async (cid: string) => {
+    if (!(await checkAuth())) return
+    runSearch({ ...pending, cid })
   }
   const reset = async () => {
     if (!(await checkAuth())) return
@@ -96,6 +108,6 @@ export function useDashboardData() {
 
   return {
     data, loading, patients, trend, trendLoading,
-    pending, closeCal, search, reset, updatePending,
+    pending, closeCal, search, pickPatient, reset, updatePending,
   }
 }

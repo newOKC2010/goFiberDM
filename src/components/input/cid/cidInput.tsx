@@ -27,10 +27,13 @@ const CidInput: React.FC<CidInputProps> = ({
     lg: 'w-6 h-6 sm:w-10 sm:h-10 text-sm sm:text-xl'
   };
 
-  React.useEffect(() => {
+  // sync digits ตาม value จาก parent (adjust state during render)
+  const [prev, setPrev] = useState({ value, totalDigits });
+  if (value !== prev.value || totalDigits !== prev.totalDigits) {
+    setPrev({ value, totalDigits });
     const cleanValue = value.replace(/[^0-9]/g, '').padEnd(totalDigits, '');
     setDigits(cleanValue.split('').slice(0, totalDigits));
-  }, [value, totalDigits]);
+  }
 
   const updateValue = (newDigits: string[]) => {
     setDigits(newDigits);

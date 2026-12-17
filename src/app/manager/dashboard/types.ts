@@ -20,7 +20,18 @@ export interface TrendRow {
   avg_diastolic: number | null
   avg_weight: number | null
   avg_waist: number | null
+  avg_height: number | null
+  avg_bmi: number | null   // null = ยังไม่เคยบันทึกส่วนสูง
   abnormal_count: number
+}
+
+// 1 การวัดจริง (กราฟ DM/HT แสดงทุกเวลาในวัน ไม่เฉลี่ย)
+export interface TrendPoint {
+  at: string            // YYYY-MM-DD HH:MM
+  blood_sugar: number | null
+  meal_timing: 'before_meal' | 'after_meal' | null
+  systolic: number | null
+  diastolic: number | null
 }
 
 export interface Patient {
@@ -46,7 +57,8 @@ export interface DashboardData {
 // แนวโน้มรายบุคคล
 export interface TrendData {
   patient: Patient
-  trend: TrendRow[]
+  trend: TrendRow[]      // ค่าเฉลี่ยรายวัน (น้ำหนัก/รอบเอว/BMI)
+  points: TrendPoint[]   // การวัดจริงทุกเวลา (น้ำตาล/ความดัน)
 }
 
 export interface TrendQuery {

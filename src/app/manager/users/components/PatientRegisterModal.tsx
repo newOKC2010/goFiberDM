@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal } from '@/components/modal/mainModal'
 import { Button } from '@/components/buttonClick/mainButton'
 import { InputText } from '@/components/input/text/mainInputText'
@@ -44,12 +44,14 @@ export default function PatientRegisterModal({ isOpen, onClose, onSaved }: Props
   const [loading, setLoading] = useState(false)
   const [birth, setBirth]     = useState({ day: '', month: '', year: '' })
 
-  useEffect(() => {
-    if (!isOpen) return
-    setForm(initForm())
-    setErrors({})
-    setBirth({ day: '', month: '', year: '' })
-  }, [isOpen])
+  // reset ฟอร์มทุกครั้งที่ modal เปิด (adjust state during render)
+  const [wasOpen, setWasOpen] = useState(false)
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen)
+    if (isOpen) {
+      setForm(initForm()); setErrors({}); setBirth({ day: '', month: '', year: '' })
+    }
+  }
 
   const set = (k: keyof ReturnType<typeof initForm>) => (v: string) => {
     setForm(f => ({ ...f, [k]: v }))
