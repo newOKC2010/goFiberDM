@@ -8,5 +8,6 @@ services:
     restart: unless-stopped
     volumes:
       - ./.env:/app/.env:ro
+    # app อ่าน PORT จาก .env ที่ mount เข้าไป → map host:container ด้วยค่าเดียวกัน
     ports:
-      - "${PORT:-8081}:8081"
+      - "${PORT:-8081}:${PORT:-8081}"
